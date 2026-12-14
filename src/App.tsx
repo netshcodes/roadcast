@@ -4,12 +4,14 @@ import {
   createShareLink,
   deleteTrip as deleteBackendTrip,
   getSessionUser,
+  getSharedTrip,
   listSavedTrips,
   saveTrip as saveBackendTrip,
   signOut,
   type AuthUser,
   type NewTrip,
   type NewTripStop,
+  type SharedTrip,
   type TripRow,
 } from '@/backend'
 import {
@@ -34,7 +36,7 @@ import {
   type RestPaceHours,
   type TollMode,
 } from '@/trip'
-import { DEMO_PLACES, type PlaceSuggestion } from '@/places'
+import { DEMO_PLACES, placeFromLabel, type PlaceSuggestion } from '@/places'
 import {
   buildLivePlan,
   fetchForecasts,
@@ -58,6 +60,7 @@ import {
   SavedTripsSheet,
   type SavedTripItem,
 } from '@/components/roadcast/saved-trips-sheet'
+import { SharedTripScreen } from '@/components/roadcast/shared-trip-screen'
 import { SignInDialog } from '@/components/roadcast/sign-in-dialog'
 import { StopDetailCard } from '@/components/roadcast/stop-detail-card'
 import { TicketCard } from '@/components/roadcast/ticket-card'
@@ -89,9 +92,16 @@ function routeLabelFor(args: {
   return `${args.origin.shortLabel} → ${args.destination.shortLabel}`
 }
 
-type AppView = 'welcome' | 'home' | 'planner'
+type AppView = 'welcome' | 'home' | 'planner' | 'shared'
+
+/** `/trip/<shareSlug>` opens a read-only shared trip. */
+const SHARED_SLUG = (() => {
+  const parts = window.location.pathname.split('/').filter(Boolean)
+  return parts[0] === 'trip' && parts[1] ? decodeURIComponent(parts[1]) : null
+})()
 
 function readInitialView(): AppView {
+  if (SHARED_SLUG) return 'shared'
   const opensPlanner =
     SEARCH_PARAMS.has('demo') ||
     SEARCH_PARAMS.has('depart') ||
@@ -171,6 +181,8 @@ function App() {
   const [planning, setPlanning] = useState(false)
   const [planError, setPlanError] = useState<string | null>(null)
   const [routeDialogOpen, setRouteDialogOpen] = useState(false)
+  const [sharedTrip, setSharedTrip] = useState<SharedTrip | null>(null)
+  const [sharedError, setSharedError] = useState<string | null>(null)
   const planRequestRef = useRef(0)
 
   const plan = useMemo(
@@ -217,7 +229,7 @@ function App() {
     void getSessionUser().then((result) => {
       if (cancelled || result.error !== null || !result.data) return
       setAuthUser(result.data)
-      setView(SEARCH_PARAMS.has('demo') ? 'planner' : 'home')
+      if (!SHARED_SLUG) setView(SEARCH_PARAMS.has('demo') ? 'planner' : 'home')
     })
     return () => {
       cancelled = true
@@ -235,6 +247,22 @@ function App() {
       cancelled = true
     }
   }, [authUser])
+
+  useEffect(() => {
+    if (!SHARED_SLUG) return
+    let cancelled = false
+    void getSharedTrip({ shareSlug: SHARED_SLUG }).then((result) => {
+      if (cancelled) return
+      if (result.error !== null) {
+        setSharedError(result.error)
+        return
+      }
+      setSharedTrip(result.data)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleSelectStop = useCallback((stopId: string) => {
     setSelectedStopId((current) => (current === stopId ? null : stopId))
@@ -263,14 +291,14 @@ function App() {
     setPlanError(null)
   }, [destination, origin])
 
-  const handlePlanTrip = useCallback(async () => {
+  const planTripFor = useCallback(async (from: PlaceSuggestion, to: PlaceSuggestion) => {
     const requestId = planRequestRef.current + 1
     planRequestRef.current = requestId
     setPlanning(true)
     setPlanError(null)
     const routed = await fetchDrivingRoute({
-      origin: origin.coordinates,
-      destination: destination.coordinates,
+      origin: from.coordinates,
+      destination: to.coordinates,
     })
     if (planRequestRef.current !== requestId) return
     if (routed.route === null) {
@@ -280,7 +308,7 @@ function App() {
     }
     const points = forecastPointsFor({
       route: routed.route,
-      destinationTimeZone: destination.timeZone,
+      destinationTimeZone: to.timeZone,
     })
     const forecast = await fetchForecasts({ points })
     if (planRequestRef.current !== requestId) return
@@ -290,14 +318,44 @@ function App() {
       return
     }
     setLiveRoute({
-      origin,
-      destination,
+      origin: from,
+      destination: to,
       route: routed.route,
       points,
       forecasts: forecast.forecasts,
     })
     setSelectedStopId(null)
-  }, [destination, origin])
+  }, [])
+
+  const handlePlanTrip = useCallback(() => {
+    void planTripFor(origin, destination)
+  }, [destination, origin, planTripFor])
+
+  const handleOpenSharedInPlanner = useCallback(() => {
+    if (!sharedTrip) return
+    const from = placeFromLabel({
+      label: sharedTrip.trip.origin_label,
+      coordinates: {
+        lat: sharedTrip.trip.origin_lat,
+        lon: sharedTrip.trip.origin_lng,
+      },
+    })
+    const to = placeFromLabel({
+      label: sharedTrip.trip.dest_label,
+      coordinates: {
+        lat: sharedTrip.trip.dest_lat,
+        lon: sharedTrip.trip.dest_lng,
+      },
+    })
+    setOrigin(from)
+    setDestination(to)
+    setDepartureMinutes(sharedTrip.trip.departure_mins)
+    setTollMode(sharedTrip.trip.avoid_tolls ? 'no-tolls' : 'tolls')
+    setPaceHours(paceHoursFromInterval(sharedTrip.trip.stop_interval_hrs))
+    window.history.replaceState(null, '', '/?demo=1')
+    setView('planner')
+    void planTripFor(from, to)
+  }, [planTripFor, sharedTrip])
 
   const handleCrewDelta = useCallback(
     (args: { readonly key: CrewMemberKey; readonly delta: number }) => {
@@ -527,6 +585,20 @@ function App() {
   }, [])
 
   const accountLabel = authUser ? (authUser.name ?? authUser.email ?? 'Account') : 'Sign in'
+
+  if (view === 'shared') {
+    return (
+      <SharedTripScreen
+        sharedTrip={sharedTrip}
+        error={sharedError}
+        onOpenInPlanner={handleOpenSharedInPlanner}
+        onExit={() => {
+          window.history.replaceState(null, '', '/')
+          setView('welcome')
+        }}
+      />
+    )
+  }
 
   if (view === 'welcome' || (view === 'home' && !authUser)) {
     return <WelcomeScreen onAuthenticated={handleAuthenticated} onTryDemo={handleTryDemo} />

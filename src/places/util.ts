@@ -71,6 +71,25 @@ export function shortLabelFor(result: NominatimResult): string {
   return parts.state ? `${parts.name}, ${parts.state}` : parts.name
 }
 
+/** Rebuild a place from a saved label and coordinates, without a network lookup. */
+export function placeFromLabel(args: {
+  readonly label: string
+  readonly coordinates: Coordinates
+}): PlaceSuggestion {
+  const parts = args.label.split(',').map((part) => part.trim())
+  const name = parts[0] ?? args.label
+  const state = parts[1] ?? ''
+  return {
+    id: `saved-${args.coordinates.lat.toFixed(4)}-${args.coordinates.lon.toFixed(4)}`,
+    label: args.label,
+    shortLabel: state ? `${name}, ${state}` : name,
+    name,
+    state,
+    coordinates: args.coordinates,
+    timeZone: timeZoneForCoordinates(args.coordinates),
+  }
+}
+
 export function toPlaceSuggestion(result: NominatimResult): PlaceSuggestion {
   const coordinates = { lat: Number(result.lat), lon: Number(result.lon) }
   const parts = placePartsFor(result)
