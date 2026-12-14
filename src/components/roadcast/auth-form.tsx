@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { signIn, signUp, type AuthUser } from '@/backend'
 import { Input } from '@/components/ui/input'
@@ -19,6 +19,7 @@ export function AuthForm({ onAuthenticated, className }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const passwordId = useId()
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -114,10 +115,16 @@ export function AuthForm({ onAuthenticated, className }: AuthFormProps) {
           />
         </label>
 
-        <label className="flex flex-col gap-1 font-label text-label-md text-ink-primary">
-          Password
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor={passwordId}
+            className="font-label text-label-md text-ink-primary"
+          >
+            Password
+          </label>
           <span className="relative flex items-center">
             <Input
+              id={passwordId}
               type={showPassword ? 'text' : 'password'}
               name="password"
               required
@@ -141,7 +148,7 @@ export function AuthForm({ onAuthenticated, className }: AuthFormProps) {
               )}
             </button>
           </span>
-        </label>
+        </div>
 
         {status && (
           <p
