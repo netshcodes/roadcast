@@ -39,6 +39,7 @@ import {
 import { ActionBar, ZoomControls } from '@/components/roadcast/action-bar'
 import { CrewPanel } from '@/components/roadcast/crew-panel'
 import { DepartureDial } from '@/components/roadcast/departure-dial'
+import { HomeScreen } from '@/components/roadcast/home-screen'
 import { MobileHeader } from '@/components/roadcast/mobile-header'
 import { RouteMap } from '@/components/roadcast/route-map'
 import {
@@ -56,11 +57,12 @@ import { TicketCard } from '@/components/roadcast/ticket-card'
 import { Timeline } from '@/components/roadcast/timeline'
 import { WeatherCallout } from '@/components/roadcast/weather-callout'
 import { WelcomeScreen } from '@/components/roadcast/welcome-screen'
+import type { PastTrip } from '@/travel'
 
 const SEARCH_PARAMS = new URLSearchParams(window.location.search)
 const NO_BACKEND_TRIPS: readonly TripRow[] = []
 
-type AppView = 'welcome' | 'planner'
+type AppView = 'welcome' | 'home' | 'planner'
 
 function readInitialView(): AppView {
   const opensPlanner =
@@ -172,7 +174,7 @@ function App() {
     void getSessionUser().then((result) => {
       if (cancelled || result.error !== null || !result.data) return
       setAuthUser(result.data)
-      setView('planner')
+      setView(SEARCH_PARAMS.has('demo') ? 'planner' : 'home')
     })
     return () => {
       cancelled = true
@@ -359,13 +361,32 @@ function App() {
 
   const handleAuthenticated = useCallback((user: AuthUser) => {
     setAuthUser(user)
-    setView('planner')
+    setView('home')
   }, [])
 
   const handleTryDemo = useCallback(() => {
     const params = new URLSearchParams(window.location.search)
     params.set('demo', '1')
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`)
+    setView('planner')
+  }, [])
+
+  const handleExitDemo = useCallback(() => {
+    const params = new URLSearchParams(window.location.search)
+    params.delete('demo')
+    const query = params.toString()
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}`,
+    )
+    setView('welcome')
+  }, [])
+
+  const handleReplanTrip = useCallback((trip: PastTrip) => {
+    setDepartureMinutes(trip.departureMinutes)
+    setTollMode(trip.tollMode)
+    setPaceHours(trip.paceHours)
     setView('planner')
   }, [])
 
@@ -389,8 +410,19 @@ function App() {
 
   const accountLabel = authUser ? (authUser.name ?? authUser.email ?? 'Account') : 'Sign in'
 
-  if (view === 'welcome') {
+  if (view === 'welcome' || (view === 'home' && !authUser)) {
     return <WelcomeScreen onAuthenticated={handleAuthenticated} onTryDemo={handleTryDemo} />
+  }
+
+  if (view === 'home' && authUser) {
+    return (
+      <HomeScreen
+        authUser={authUser}
+        onPlanTrip={() => setView('planner')}
+        onReplanTrip={handleReplanTrip}
+        onSignOut={handleSignOut}
+      />
+    )
   }
 
   return (
@@ -417,6 +449,7 @@ function App() {
           onSave={handleSave}
           onOpenAccount={() => setSavedTripsOpen(true)}
           onOpenCrew={() => setCrewOpen(true)}
+          onExitDemo={authUser ? undefined : handleExitDemo}
         />
         <ZoomControls
           className="pointer-events-auto"
@@ -436,6 +469,7 @@ function App() {
         onSave={handleSave}
         onOpenAccount={() => setSavedTripsOpen(true)}
         onOpenCrew={() => setCrewOpen(true)}
+        onExitDemo={authUser ? undefined : handleExitDemo}
       />
 
       <aside

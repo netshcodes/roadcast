@@ -1,4 +1,4 @@
-import { Bookmark, Coffee, Route, UserRound, UsersRound } from 'lucide-react'
+import { Bookmark, Coffee, Route, UserRound, UsersRound, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatMoney,
@@ -19,6 +19,7 @@ interface MobileHeaderProps {
   readonly onSave: () => void
   readonly onOpenAccount: () => void
   readonly onOpenCrew: () => void
+  readonly onExitDemo?: () => void
 }
 
 export function MobileHeader({
@@ -32,6 +33,7 @@ export function MobileHeader({
   onSave,
   onOpenAccount,
   onOpenCrew,
+  onExitDemo,
 }: MobileHeaderProps) {
   return (
     <header className="pointer-events-none relative z-20 px-3 pt-3 lg:hidden">
@@ -53,6 +55,16 @@ export function MobileHeader({
           >
             <UserRound className="size-4" aria-hidden="true" />
           </button>
+          {onExitDemo && (
+            <button
+              type="button"
+              onClick={onExitDemo}
+              aria-label="Exit demo and return to welcome"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas text-ink-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <div role="toolbar" aria-label="Route options" className="grid grid-cols-2 gap-1.5">

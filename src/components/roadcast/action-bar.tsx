@@ -1,4 +1,4 @@
-import { Bookmark, Share2, UserRound, UsersRound } from 'lucide-react'
+import { Bookmark, Share2, UserRound, UsersRound, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ActionBarProps {
@@ -12,6 +12,7 @@ interface ActionBarProps {
   readonly onSave: () => void
   readonly onOpenAccount: () => void
   readonly onOpenCrew: () => void
+  readonly onExitDemo?: () => void
   readonly className?: string
 }
 
@@ -26,6 +27,7 @@ export function ActionBar({
   onSave,
   onOpenAccount,
   onOpenCrew,
+  onExitDemo,
   className,
 }: ActionBarProps) {
   return (
@@ -75,6 +77,17 @@ export function ActionBar({
         </span>
         {accountLabel}
       </button>
+
+      {onExitDemo && (
+        <button
+          type="button"
+          onClick={onExitDemo}
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-transparent bg-transparent px-3 py-2 font-label text-label-md text-ink-secondary transition-colors duration-120 hover:bg-atlas-canvas hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+        >
+          <X className="size-4" aria-hidden="true" />
+          Exit demo
+        </button>
+      )}
     </div>
   )
 }

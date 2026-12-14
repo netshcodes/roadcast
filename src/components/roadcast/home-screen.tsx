@@ -1,0 +1,493 @@
+import { useState } from 'react'
+import {
+  BellRing,
+  CheckCircle2,
+  ChevronDown,
+  Compass,
+  CreditCard,
+  History,
+  LogOut,
+  MapPin,
+  Plus,
+  Route,
+} from 'lucide-react'
+import type { AuthUser } from '@/backend'
+import { cn } from '@/lib/utils'
+import { DEFAULT_DESTINATION, DEFAULT_ORIGIN } from '@/trip'
+import {
+  DEFAULT_TOLL_PASSES,
+  DEMO_PAST_TRIPS,
+  describeTollPasses,
+  formatCents,
+  markTripPaid,
+  passCount,
+  setPlazaPaid,
+  summarizeUnpaid,
+  TOLL_PASS_OPTIONS,
+  tollStatusLabel,
+  toggleTollPass,
+  unpaidTotalForTrip,
+  type PastTrip,
+} from '@/travel'
+
+interface HomeScreenProps {
+  readonly authUser: AuthUser
+  readonly onPlanTrip: () => void
+  readonly onReplanTrip: (trip: PastTrip) => void
+  readonly onSignOut: () => void
+}
+
+function initialsFor(args: { readonly name: string | null; readonly email: string | null }): string {
+  const source = args.name ?? args.email ?? 'RC'
+  return source
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
+export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: HomeScreenProps) {
+  const [trips, setTrips] = useState<readonly PastTrip[]>(DEMO_PAST_TRIPS)
+  const [passes, setPasses] = useState<readonly string[]>(DEFAULT_TOLL_PASSES)
+  const [pastTravelVisible, setPastTravelVisible] = useState(true)
+  const [expandedTripId, setExpandedTripId] = useState<string | null>(
+    DEMO_PAST_TRIPS.find((trip) => trip.tollStatus === 'unpaid')?.id ?? null,
+  )
+  const summary = summarizeUnpaid(trips)
+  const displayName = authUser.name ?? authUser.email ?? 'Traveler'
+  const initials = initialsFor({ name: authUser.name, email: authUser.email })
+
+  function handleTogglePlaza(args: { readonly tripId: string; readonly plazaId: string }): void {
+    setTrips((current) =>
+      current.map((trip) => {
+        if (trip.id !== args.tripId) return trip
+        const plaza = trip.plazas.find((item) => item.id === args.plazaId)
+        if (!plaza) return trip
+        return setPlazaPaid({ trip, plazaId: args.plazaId, paid: !plaza.paid })
+      }),
+    )
+  }
+
+  function handleMarkTripPaid(tripId: string): void {
+    setTrips((current) =>
+      current.map((trip) => (trip.id === tripId ? markTripPaid(trip) : trip)),
+    )
+  }
+
+  function handleMarkAllPaid(): void {
+    setTrips((current) =>
+      current.map((trip) => (trip.tollStatus === 'unpaid' ? markTripPaid(trip) : trip)),
+    )
+  }
+
+  function handleShowUnpaid(): void {
+    const firstUnpaid = trips.find((trip) => trip.tollStatus === 'unpaid')
+    if (!firstUnpaid) return
+    setPastTravelVisible(true)
+    setExpandedTripId(firstUnpaid.id)
+  }
+
+  return (
+    <div className="min-h-dvh bg-atlas-canvas">
+      <header className="border-b-[1.5px] border-crisp-border bg-ticket-surface">
+        <div className="mx-auto flex w-full max-w-[1160px] items-center justify-between gap-3 px-3 py-3 lg:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex size-9 items-center justify-center rounded-lg bg-highway-green text-white">
+              <Route className="size-4" aria-hidden="true" />
+            </span>
+            <h1 className="font-headline text-headline-md text-ink-primary">RoadCast</h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPastTravelVisible((visible) => !visible)}
+              aria-pressed={pastTravelVisible}
+              className="hidden min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas px-4 py-2 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green lg:inline-flex"
+            >
+              <History className="size-4 text-highway-green" aria-hidden="true" />
+              Past travel ({trips.length})
+            </button>
+
+            <div className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas py-1 pl-1.5 pr-3">
+              <span
+                aria-hidden="true"
+                className="inline-flex size-8 items-center justify-center rounded-sm bg-highway-green-container font-title text-label-md text-on-highway-green-container"
+              >
+                {initials}
+              </span>
+              <span className="hidden max-w-[160px] truncate font-label text-label-md text-ink-primary sm:inline">
+                {displayName}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Sign out"
+              className="inline-flex size-11 items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface text-ink-secondary transition-colors duration-120 hover:bg-atlas-canvas hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-3 py-4 lg:px-6 lg:py-6">
+        {summary.unpaidTripCount > 0 ? (
+          <aside
+            aria-live="polite"
+            aria-label="Toll payment reminder"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-lg border-[1.5px] border-rest-marigold bg-rest-marigold-container p-4"
+          >
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-rest-marigold/40 bg-ticket-surface text-on-rest-marigold-container">
+                <BellRing className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-title text-title-md text-on-rest-marigold-container">
+                  You went through {summary.unpaidPlazaCount} tolls (
+                  {formatCents(summary.unpaidTotalCents)}). Have you paid yet?
+                </h2>
+                <p className="mt-0.5 text-body-sm text-on-rest-marigold-container/90">
+                  West Virginia Turnpike and Chicago Skyway from Dec 10. Mark each plaza paid
+                  or update the trip status.
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={handleShowUnpaid}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-rest-marigold/50 bg-ticket-surface px-4 py-2 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+              >
+                <CreditCard className="size-4 text-highway-green" aria-hidden="true" />
+                Pay toll
+              </button>
+              <button
+                type="button"
+                onClick={handleMarkAllPaid}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-4 py-2 font-label text-label-md text-white transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
+              >
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+                Update status: Mark paid
+              </button>
+            </div>
+          </aside>
+        ) : (
+          <aside
+            aria-live="polite"
+            className="flex items-center gap-3 rounded-lg border-[1.5px] border-highway-green/30 bg-highway-green-container p-4"
+          >
+            <CheckCircle2 className="size-5 shrink-0 text-highway-green" aria-hidden="true" />
+            <p className="font-title text-title-sm text-on-highway-green-container">
+              All past tolls are settled.
+            </p>
+          </aside>
+        )}
+
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[440px_1fr]">
+          <div className="flex flex-col gap-5">
+            <section
+              aria-label="Plan a new road trip"
+              className="flex flex-col gap-3 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-4 lg:gap-4 lg:p-5"
+            >
+              <div>
+                <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-0.5 font-label text-label-sm text-ink-secondary">
+                  <Compass className="size-3.5" aria-hidden="true" />
+                  No upcoming trip planned
+                </span>
+                <h2 className="font-headline text-headline-md text-ink-primary">
+                  Where are you headed next?
+                </h2>
+                <p className="mt-1 text-body-sm text-pretty text-ink-secondary">
+                  Enter your route to check weather along the highway, compare tolls, and match
+                  rest stops to your crew.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2 rounded-md border-[1.5px] border-crisp-border bg-atlas-canvas p-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="size-2.5 shrink-0 rounded-full bg-highway-green" aria-hidden="true" />
+                  <label htmlFor="home-origin" className="sr-only">
+                    Origin city
+                  </label>
+                  <input
+                    id="home-origin"
+                    type="text"
+                    readOnly
+                    value={`${DEFAULT_ORIGIN.name}, ${DEFAULT_ORIGIN.state}`}
+                    className="w-full border-0 bg-transparent p-1 font-title text-title-sm text-ink-primary focus:outline-none"
+                  />
+                </div>
+                <div className="ml-5 border-t-[1.5px] border-dashed border-crisp-border" />
+                <div className="flex items-center gap-2.5">
+                  <MapPin className="size-4 shrink-0 text-signal-coral" aria-hidden="true" />
+                  <label htmlFor="home-destination" className="sr-only">
+                    Destination city
+                  </label>
+                  <input
+                    id="home-destination"
+                    type="text"
+                    readOnly
+                    value={`${DEFAULT_DESTINATION.name}, ${DEFAULT_DESTINATION.state}`}
+                    className="w-full border-0 bg-transparent p-1 font-title text-title-sm text-ink-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onPlanTrip}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-5 py-2.5 font-label text-label-lg text-white transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Plan a new trip
+              </button>
+            </section>
+
+            <section
+              aria-label="My toll passes"
+              className="flex flex-col gap-3 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-4 lg:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-title text-title-md text-ink-primary">My toll passes</h2>
+                  <p className="text-body-sm text-ink-secondary">
+                    Select the passes you carry for automatic toll matching
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-highway-green-container px-2.5 py-0.5 font-label text-label-sm tabular-nums text-on-highway-green-container">
+                  {passCount(passes)} active
+                </span>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Select your toll passes"
+                className="grid grid-cols-3 gap-1.5 lg:grid-cols-2 lg:gap-2"
+              >
+                {TOLL_PASS_OPTIONS.map((option) => {
+                  const active = passes.includes(option.id)
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() =>
+                        setPasses((current) =>
+                          toggleTollPass({ passes: current, passId: option.id }),
+                        )
+                      }
+                      aria-pressed={active}
+                      className={cn(
+                        'inline-flex min-h-[44px] items-center justify-between gap-1.5 rounded-lg border-[1.5px] px-2.5 py-2 text-left font-label text-label-sm transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green lg:text-label-md',
+                        active
+                          ? 'border-highway-green bg-highway-green-container text-on-highway-green-container'
+                          : 'border-crisp-border bg-atlas-canvas text-ink-primary hover:bg-surface-container',
+                      )}
+                    >
+                      <span>{option.label}</span>
+                      {active ? (
+                        <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="size-4 rounded-full border-[1.5px] border-crisp-border"
+                        />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <p className="font-label text-label-sm text-ink-secondary">
+                {describeTollPasses(passes)}
+              </p>
+            </section>
+          </div>
+
+          {pastTravelVisible && (
+            <section
+              id="past-travel"
+              aria-label="Past travel"
+              className="flex flex-col gap-4 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-4 lg:p-5"
+            >
+              <header className="flex items-center justify-between gap-2 border-b-[1.5px] border-dashed border-crisp-border pb-3">
+                <div>
+                  <h2 className="font-headline text-headline-md text-ink-primary">Past travel</h2>
+                  <p className="text-body-sm text-ink-secondary">
+                    Review completed trips and settle any open tolls
+                  </p>
+                </div>
+                <span className="shrink-0 font-label text-label-md tabular-nums text-ink-secondary">
+                  {trips.length} completed trips
+                </span>
+              </header>
+
+              <div className="flex flex-col gap-3">
+                {trips.map((trip) => (
+                  <PastTripCard
+                    key={trip.id}
+                    trip={trip}
+                    expanded={expandedTripId === trip.id}
+                    onToggleExpanded={() =>
+                      setExpandedTripId((current) => (current === trip.id ? null : trip.id))
+                    }
+                    onReplan={() => onReplanTrip(trip)}
+                    onMarkPaid={() => handleMarkTripPaid(trip.id)}
+                    onTogglePlaza={(plazaId) =>
+                      handleTogglePlaza({ tripId: trip.id, plazaId })
+                    }
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}
+
+interface PastTripCardProps {
+  readonly trip: PastTrip
+  readonly expanded: boolean
+  readonly onToggleExpanded: () => void
+  readonly onReplan: () => void
+  readonly onMarkPaid: () => void
+  readonly onTogglePlaza: (plazaId: string) => void
+}
+
+function PastTripCard({
+  trip,
+  expanded,
+  onToggleExpanded,
+  onReplan,
+  onMarkPaid,
+  onTogglePlaza,
+}: PastTripCardProps) {
+  const unpaid = trip.tollStatus === 'unpaid'
+  const badgeTone = unpaid
+    ? 'bg-storm-crimson-container text-on-storm-crimson-container'
+    : 'bg-highway-green-container text-on-highway-green-container'
+
+  return (
+    <article
+      id={`past-trip-${trip.id}`}
+      className={cn(
+        'flex flex-col gap-3 rounded-lg border-[1.5px] p-3.5',
+        unpaid
+          ? 'border-rest-marigold bg-rest-marigold-container/25'
+          : 'border-crisp-border bg-atlas-canvas',
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-title text-title-md text-ink-primary">{trip.routeLabel}</h3>
+            <span
+              className={cn(
+                'inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm tabular-nums',
+                badgeTone,
+              )}
+            >
+              {tollStatusLabel(trip)}
+            </span>
+          </div>
+          <p className="mt-0.5 font-label text-label-sm tabular-nums text-ink-secondary">
+            {trip.dateLabel} · {trip.distanceMiles} miles · {trip.plazas.length} toll{' '}
+            {trip.plazas.length === 1 ? 'plaza' : 'plazas'} passed
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {trip.plazas.length > 0 && (
+            <button
+              type="button"
+              onClick={onToggleExpanded}
+              aria-expanded={expanded}
+              aria-label={expanded ? 'Hide toll details' : 'Show toll details'}
+              className="inline-flex size-11 items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              <ChevronDown
+                className={cn(
+                  'size-4 transition-transform duration-120',
+                  expanded ? 'rotate-180' : '',
+                )}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onReplan}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-3 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+          >
+            Re-plan trip
+          </button>
+        </div>
+      </div>
+
+      {unpaid && (
+        <div className="flex flex-wrap items-center gap-2 border-t-[1.5px] border-dashed border-rest-marigold/50 pt-2">
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-3.5 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+          >
+            <CreditCard className="size-4 text-highway-green" aria-hidden="true" />
+            Pay toll ({formatCents(unpaidTotalForTrip(trip))})
+          </button>
+          <button
+            type="button"
+            onClick={onMarkPaid}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-3.5 font-label text-label-md text-white transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
+          >
+            <CheckCircle2 className="size-4" aria-hidden="true" />
+            Update status: Paid
+          </button>
+        </div>
+      )}
+
+      {expanded && trip.plazas.length > 0 && (
+        <ul className="flex flex-col gap-1.5 border-t-[1.5px] border-dashed border-crisp-border pt-2">
+          {trip.plazas.map((plaza) => (
+            <li
+              key={plaza.id}
+              className="flex items-center justify-between gap-2 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-2.5"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-title text-title-sm text-ink-primary">
+                  {plaza.name}{' '}
+                  <span className="font-normal text-ink-secondary">({plaza.highway})</span>
+                </p>
+                <p className="font-label text-label-sm tabular-nums text-ink-secondary">
+                  {plaza.passedAtLabel}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="font-headline text-title-md tabular-nums text-ink-primary">
+                  {formatCents(plaza.amountCents)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onTogglePlaza(plaza.id)}
+                  aria-pressed={plaza.paid}
+                  className={cn(
+                    'inline-flex min-h-[44px] items-center justify-center rounded-lg border-[1.5px] px-3 font-label text-label-sm transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+                    plaza.paid
+                      ? 'border-highway-green bg-highway-green text-white'
+                      : 'border-highway-green bg-highway-green-container text-on-highway-green-container',
+                  )}
+                >
+                  {plaza.paid ? 'Paid' : 'Mark paid'}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  )
+}
