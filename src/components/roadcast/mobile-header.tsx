@@ -1,0 +1,109 @@
+import { Bookmark, Coffee, Route, UserRound } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import {
+  formatMoney,
+  type RestPaceHours,
+  type TollComparison,
+  type TollMode,
+  type TripPlan,
+} from '@/trip'
+
+interface MobileHeaderProps {
+  readonly plan: TripPlan
+  readonly paceHours: RestPaceHours
+  readonly comparison: TollComparison
+  readonly saved: boolean
+  readonly onTollModeChange: (mode: TollMode) => void
+  readonly onCyclePace: () => void
+  readonly onSave: () => void
+  readonly onOpenAccount: () => void
+}
+
+export function MobileHeader({
+  plan,
+  paceHours,
+  comparison,
+  saved,
+  onTollModeChange,
+  onCyclePace,
+  onSave,
+  onOpenAccount,
+}: MobileHeaderProps) {
+  return (
+    <header className="pointer-events-none relative z-20 px-3 pt-3 lg:hidden">
+      <div className="pointer-events-auto rounded-md border-[1.5px] border-crisp-border bg-ticket-surface p-2.5">
+        <div className="mb-2 flex items-center justify-between gap-2 border-b-[1.5px] border-dashed border-crisp-border pb-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-highway-green text-white">
+              <Route className="size-4" aria-hidden="true" />
+            </span>
+            <p className="truncate font-title text-title-sm text-ink-primary">
+              Charlotte, NC → Chicago, IL
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenAccount}
+            aria-label="Account and saved trips"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-highway-green/30 bg-highway-green-container font-title text-label-md text-on-highway-green-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+          >
+            <UserRound className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div role="toolbar" aria-label="Route options" className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => onTollModeChange('no-tolls')}
+            aria-pressed={plan.tollMode === 'no-tolls'}
+            className={cn(
+              'inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] px-2.5 font-label text-label-md tabular-nums transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+              plan.tollMode === 'no-tolls'
+                ? 'border-highway-green bg-highway-green-container text-on-highway-green-container'
+                : 'border-crisp-border bg-atlas-canvas text-ink-primary',
+            )}
+          >
+            <span className="size-2 rounded-full bg-highway-green" aria-hidden="true" />
+            No tolls · {formatMoney(comparison.noTolls.tollCostUsd)}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTollModeChange('tolls')}
+            aria-pressed={plan.tollMode === 'tolls'}
+            className={cn(
+              'inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] px-2.5 font-label text-label-md tabular-nums transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+              plan.tollMode === 'tolls'
+                ? 'border-highway-green bg-highway-green-container text-on-highway-green-container'
+                : 'border-crisp-border bg-atlas-canvas text-ink-primary',
+            )}
+          >
+            Tolls · {formatMoney(comparison.tolls.tollCostUsd)}
+          </button>
+
+          <button
+            type="button"
+            onClick={onCyclePace}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md tabular-nums text-ink-primary transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+          >
+            <Coffee className="size-4 text-rest-marigold" aria-hidden="true" />
+            Stops: {paceHours} hrs
+          </button>
+
+          <button
+            type="button"
+            onClick={onSave}
+            aria-pressed={saved}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+          >
+            <Bookmark
+              className={cn('size-4 text-highway-green', saved ? 'fill-current' : '')}
+              aria-hidden="true"
+            />
+            {saved ? 'Saved' : 'Save'}
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}
