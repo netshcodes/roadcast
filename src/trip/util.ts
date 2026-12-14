@@ -151,7 +151,18 @@ export function findNearestAnchor(atMile: number): CorridorAnchor {
   )
 }
 
-/** Interpolate a point along the route path. */
+/** Straight-line miles between two coordinates, good enough for path interpolation. */
+function distanceMiles(args: {
+  readonly from: Coordinates
+  readonly to: Coordinates
+}): number {
+  const midLat = ((args.from.lat + args.to.lat) / 2) * (Math.PI / 180)
+  const latMiles = (args.to.lat - args.from.lat) * 69.05
+  const lonMiles = (args.to.lon - args.from.lon) * 69.05 * Math.cos(midLat)
+  return Math.hypot(latMiles, lonMiles)
+}
+
+/** Interpolate a point at a distance fraction along the route path. */
 export function coordinatesAtFraction(args: {
   readonly path: readonly Coordinates[]
   readonly fraction: number
@@ -160,15 +171,25 @@ export function coordinatesAtFraction(args: {
   if (!first) throw new Error('Route path is empty')
   if (args.path.length === 1) return first
   const clamped = clamp({ value: args.fraction, min: 0, max: 1 })
-  const scaled = clamped * (args.path.length - 1)
-  const index = Math.floor(scaled)
-  const start = args.path[index] ?? first
-  const end = args.path[index + 1] ?? first
-  const progress = scaled - index
-  return {
-    lat: start.lat + (end.lat - start.lat) * progress,
-    lon: start.lon + (end.lon - start.lon) * progress,
+  const segments = args.path.slice(1).map((point, index) => {
+    const start = args.path[index] ?? first
+    return { start, end: point, miles: distanceMiles({ from: start, to: point }) }
+  })
+  const totalMiles = segments.reduce((total, segment) => total + segment.miles, 0)
+  const targetMiles = clamped * totalMiles
+  let traveled = 0
+  for (const segment of segments) {
+    if (traveled + segment.miles >= targetMiles) {
+      const progress =
+        segment.miles === 0 ? 0 : (targetMiles - traveled) / segment.miles
+      return {
+        lat: segment.start.lat + (segment.end.lat - segment.start.lat) * progress,
+        lon: segment.start.lon + (segment.end.lon - segment.start.lon) * progress,
+      }
+    }
+    traveled += segment.miles
   }
+  return args.path[args.path.length - 1] ?? first
 }
 
 /** Closest rest stops to a mile marker, nearest first. */
