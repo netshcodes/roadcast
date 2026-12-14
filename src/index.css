@@ -1,130 +1,345 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Highway Atlas theme.
+  Source of truth: docs/stitch/roadcast_design_system.md
+  Flat ticket surfaces, crisp borders, no blurry shadows.
+*/
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+  --font-heading: var(--font-sans);
+  --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+
+  /* Typography roles from the Highway Atlas design system. */
+  --font-headline: var(--font-sans);
+  --font-title: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-label: var(--font-sans);
+
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--letter-spacing: -0.4px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--letter-spacing: -0.3px;
+  --text-headline-md--font-weight: 700;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--letter-spacing: -0.2px;
+  --text-title-lg--font-weight: 700;
+  --text-title-md: 15px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--letter-spacing: -0.1px;
+  --text-title-md--font-weight: 600;
+  --text-title-sm: 14px;
+  --text-title-sm--line-height: 20px;
+  --text-title-sm--font-weight: 600;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--font-weight: 500;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-body-sm--font-weight: 500;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--font-weight: 600;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--font-weight: 600;
+
+  /* Layout tokens: panel width and the 44px accessibility floor. */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-panel-width: 380px;
+  --spacing-touch-min: 44px;
+
+  /* Tactile, instantaneous motion from the design system. */
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  /* Highway Atlas signal utilities, e.g. text-signal-coral */
+  --color-highway-green: var(--highway-green);
+  --color-highway-green-container: var(--highway-green-container);
+  --color-on-highway-green-container: var(--on-highway-green-container);
+  --color-signal-coral: var(--signal-coral);
+  --color-signal-coral-container: var(--signal-coral-container);
+  --color-on-signal-coral-container: var(--on-signal-coral-container);
+  --color-rest-marigold: var(--rest-marigold);
+  --color-rest-marigold-container: var(--rest-marigold-container);
+  --color-on-rest-marigold-container: var(--on-rest-marigold-container);
+  --color-storm-crimson: var(--storm-crimson);
+  --color-storm-crimson-container: var(--storm-crimson-container);
+  --color-on-storm-crimson-container: var(--on-storm-crimson-container);
+  --color-atlas-canvas: var(--atlas-canvas);
+  --color-ticket-surface: var(--ticket-surface);
+  --color-crisp-border: var(--crisp-border);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+
+  /* shadcn/ui semantic variables */
+  --background: #f3f5f7;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #0b6e4f;
+  --primary-foreground: #ffffff;
+  --secondary: #d97706;
+  --secondary-foreground: #2a2a2a;
+  --muted: #e5e7eb;
+  --muted-foreground: #4b5563;
+  --accent: #ecfdf5;
+  --accent-foreground: #064e3b;
+  --destructive: #be123c;
+  --border: #cbd5e1;
+  --input: #cbd5e1;
+  --ring: #0b6e4f;
+  --chart-1: #e84a27;
+  --chart-2: #d97706;
+  --chart-3: #0b6e4f;
+  --chart-4: #be123c;
+  --chart-5: #4b5563;
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #111827;
+  --sidebar-primary: #0b6e4f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ecfdf5;
+  --sidebar-accent-foreground: #064e3b;
+  --sidebar-border: #cbd5e1;
+  --sidebar-ring: #0b6e4f;
+
+  /* Highway Atlas signals and containers */
+  --highway-green: #0b6e4f;
+  --highway-green-container: #ecfdf5;
+  --on-highway-green-container: #064e3b;
+  --signal-coral: #e84a27;
+  --signal-coral-container: #fff1ee;
+  --on-signal-coral-container: #9a2710;
+  --rest-marigold: #d97706;
+  --rest-marigold-container: #fef3c7;
+  --on-rest-marigold-container: #78350f;
+  --storm-crimson: #be123c;
+  --storm-crimson-container: #ffe4e6;
+  --on-storm-crimson-container: #881337;
+
+  /* Atlas surfaces and ink */
+  --atlas-canvas: #f3f5f7;
+  --ticket-surface: #ffffff;
+  --crisp-border: #cbd5e1;
+  --ink-primary: #111827;
+  --ink-secondary: #4b5563;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+  --background: #0b1220;
+  --foreground: #f3f5f7;
+  --card: #111827;
+  --card-foreground: #f3f5f7;
+  --popover: #111827;
+  --popover-foreground: #f3f5f7;
+  --primary: #34d399;
+  --primary-foreground: #064e3b;
+  --secondary: #fbbf24;
+  --secondary-foreground: #78350f;
+  --muted: #1f2937;
+  --muted-foreground: #9ca3af;
+  --accent: #064e3b;
+  --accent-foreground: #a7f3d0;
+  --destructive: #fb7185;
+  --border: #334155;
+  --input: #334155;
+  --ring: #34d399;
+  --chart-1: #fb923c;
+  --chart-2: #fbbf24;
+  --chart-3: #34d399;
+  --chart-4: #fb7185;
+  --chart-5: #9ca3af;
+  --sidebar: #111827;
+  --sidebar-foreground: #f3f5f7;
+  --sidebar-primary: #34d399;
+  --sidebar-primary-foreground: #064e3b;
+  --sidebar-accent: #1f2937;
+  --sidebar-accent-foreground: #a7f3d0;
+  --sidebar-border: #334155;
+  --sidebar-ring: #34d399;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+  }
+
   html {
     @apply font-sans;
-    }
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    margin: 0;
+  }
+
+  button,
+  [role="button"] {
+    @apply cursor-pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/*
+  Departure dial range input, matching the Stitch reference:
+  44px hit area, 8px track, 28px coral thumb with a white collar.
+*/
+.roadcast-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.roadcast-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.roadcast-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 9999px;
+  background: var(--signal-coral);
+  border: 3px solid #ffffff;
+  outline: 1.5px solid var(--ink-primary);
+  transition: transform 120ms ease-out;
+}
+
+.roadcast-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+.roadcast-slider:focus-visible {
+  outline: none;
+}
+
+.roadcast-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--highway-green);
+  outline-offset: 2px;
+}
+
+.roadcast-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.roadcast-slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: var(--signal-coral);
+  border: 3px solid #ffffff;
+  outline: 1.5px solid var(--ink-primary);
+}
+
+.roadcast-slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--highway-green);
+  outline-offset: 2px;
+}
+
+/* Slim atlas scrollbars for sheets and itineraries. */
+.rc-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rc-scroll::-webkit-scrollbar-thumb {
+  background: var(--crisp-border);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .roadcast-slider::-webkit-slider-thumb {
+    transition: none;
+  }
+
+  .roadcast-slider:hover::-webkit-slider-thumb {
+    transform: none;
+  }
 }
