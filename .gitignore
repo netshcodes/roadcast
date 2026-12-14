@@ -24,3 +24,11 @@ dist-ssr
 *.sw?
 AGENTS.md
 docs/
+# Verification evidence
+artifacts/
+.agents/
+
+.secrets/
+/amplify.local.json
+.amplify/
+dist/
