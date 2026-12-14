@@ -4,10 +4,13 @@ import {
   coordinatesAtFraction,
   DEPARTURE_MINUTES_MAX,
   DEPARTURE_MINUTES_MIN,
+  DEPARTURE_STEP_MINUTES,
+  isWetCondition,
   MIN_LEG_MINUTES,
   normalizeMinutes,
   TIME_ZONE_LABELS,
   TIME_ZONE_OFFSET_MINUTES,
+  WEATHER_CONDITION_LABELS,
   worstCondition,
   type RestPaceHours,
   type RouteOption,
@@ -15,6 +18,7 @@ import {
   type TimeZoneId,
   type TripPlan,
   type TripStop,
+  type WeatherCallout,
   type WeatherCondition,
   type WeatherTrackSegment,
 } from '@/trip'
@@ -23,6 +27,7 @@ import type {
   BuildLivePlanArgs,
   ForecastPoint,
   ForecastSeries,
+  LiveRoute,
   StopSeed,
   StopWeather,
 } from './types'
@@ -246,16 +251,132 @@ export function forecastAt(args: {
   }
 }
 
-export function weatherTrackForStops(
-  stops: readonly TripStop[],
-): readonly WeatherTrackSegment[] {
-  return [
-    {
-      startMinutes: DEPARTURE_MINUTES_MIN,
-      endMinutes: DEPARTURE_MINUTES_MAX,
-      condition: worstCondition(stops.map((stop) => stop.weather.condition)),
-    },
-  ]
+/** Weather at one stop, read from the nearest cached forecast point. */
+export function liveWeatherForSeed(args: {
+  readonly liveRoute: LiveRoute
+  readonly seed: StopSeed
+}): StopWeather {
+  const series = nearestForecastSeries({
+    forecasts: args.liveRoute.forecasts,
+    driveMinutesFromStart: args.seed.driveMinutesFromStart,
+  })
+  if (!series) return { ...FALLBACK_WEATHER }
+  return forecastAt({
+    series,
+    etaMinutes: args.seed.etaMinutes,
+    stopTimeZone: args.seed.timeZone,
+    originTimeZone: args.liveRoute.origin.timeZone,
+  })
+}
+
+/** The dial's weather track, evaluated at every departure step. */
+export function buildLiveWeatherTrack(args: {
+  readonly liveRoute: LiveRoute
+  readonly paceHours: RestPaceHours
+}): readonly WeatherTrackSegment[] {
+  const segments: WeatherTrackSegment[] = []
+  for (
+    let start = DEPARTURE_MINUTES_MIN;
+    start < DEPARTURE_MINUTES_MAX;
+    start += DEPARTURE_STEP_MINUTES
+  ) {
+    const seeds = stopSeedsFor({
+      route: args.liveRoute.route,
+      origin: args.liveRoute.origin,
+      destination: args.liveRoute.destination,
+      departureMinutes: start,
+      paceHours: args.paceHours,
+    })
+    const condition = worstCondition(
+      seeds.map(
+        (seed) =>
+          liveWeatherForSeed({ liveRoute: args.liveRoute, seed }).condition,
+      ),
+    )
+    const last = segments.at(-1)
+    if (last && last.condition === condition) {
+      segments[segments.length - 1] = {
+        ...last,
+        endMinutes: start + DEPARTURE_STEP_MINUTES,
+      }
+    } else {
+      segments.push({
+        startMinutes: start,
+        endMinutes: start + DEPARTURE_STEP_MINUTES,
+        condition,
+      })
+    }
+  }
+  return segments
+}
+
+const liveTrackCache = new WeakMap<
+  LiveRoute,
+  Map<number, readonly WeatherTrackSegment[]>
+>()
+
+/** The track depends on the route and pace, not the selected departure. */
+export function cachedLiveWeatherTrack(args: {
+  readonly liveRoute: LiveRoute
+  readonly paceHours: RestPaceHours
+}): readonly WeatherTrackSegment[] {
+  const byPace =
+    liveTrackCache.get(args.liveRoute) ??
+    new Map<number, readonly WeatherTrackSegment[]>()
+  liveTrackCache.set(args.liveRoute, byPace)
+  const cached = byPace.get(args.paceHours)
+  if (cached) return cached
+  const track = buildLiveWeatherTrack(args)
+  byPace.set(args.paceHours, track)
+  return track
+}
+
+/** Suggest an earlier departure that avoids the first wet stop, if one exists. */
+export function buildLiveCallout(args: {
+  readonly liveRoute: LiveRoute
+  readonly paceHours: RestPaceHours
+  readonly departureMinutes: number
+}): WeatherCallout | null {
+  function seedsAt(departure: number): readonly StopSeed[] {
+    return stopSeedsFor({
+      route: args.liveRoute.route,
+      origin: args.liveRoute.origin,
+      destination: args.liveRoute.destination,
+      departureMinutes: departure,
+      paceHours: args.paceHours,
+    })
+  }
+
+  const current = seedsAt(args.departureMinutes)
+  const wetSeed = current.find((seed) =>
+    isWetCondition(liveWeatherForSeed({ liveRoute: args.liveRoute, seed }).condition),
+  )
+  if (!wetSeed) return null
+  const wetWeather = liveWeatherForSeed({ liveRoute: args.liveRoute, seed: wetSeed })
+
+  for (
+    let shift = 60;
+    shift >= DEPARTURE_STEP_MINUTES;
+    shift -= DEPARTURE_STEP_MINUTES
+  ) {
+    const candidate = args.departureMinutes - shift
+    if (candidate < DEPARTURE_MINUTES_MIN) continue
+    const stillWet = seedsAt(candidate).some((seed) =>
+      isWetCondition(liveWeatherForSeed({ liveRoute: args.liveRoute, seed }).condition),
+    )
+    if (stillWet) continue
+    const shiftLabel = shift === 60 ? '1 hour' : `${shift} minutes`
+    return {
+      message: `Leave ${shiftLabel} earlier to skip ${WEATHER_CONDITION_LABELS[wetWeather.condition]} near ${wetSeed.name}`,
+      actionLabel: `Shift to ${formatLocalClock({
+        minutes: candidate,
+        timeZone: args.liveRoute.origin.timeZone,
+        originTimeZone: args.liveRoute.origin.timeZone,
+      })}`,
+      suggestedDepartureMinutes: candidate,
+    }
+  }
+  return null
 }
 
 /** Build a planner-shaped plan from a live route and its cached forecasts. */
@@ -268,21 +389,11 @@ export function buildLivePlan(args: BuildLivePlanArgs): TripPlan {
     departureMinutes: args.departureMinutes,
     paceHours: args.paceHours,
   })
-  const stops: TripStop[] = seeds.map((seed) => {
-    const series = nearestForecastSeries({
-      forecasts: liveRoute.forecasts,
-      driveMinutesFromStart: seed.driveMinutesFromStart,
-    })
-    const weather = series
-      ? forecastAt({
-          series,
-          etaMinutes: seed.etaMinutes,
-          stopTimeZone: seed.timeZone,
-          originTimeZone: liveRoute.origin.timeZone,
-        })
-      : { ...FALLBACK_WEATHER }
-    return { ...seed, weather, nearbyRestStops: [] }
-  })
+  const stops: TripStop[] = seeds.map((seed) => ({
+    ...seed,
+    weather: liveWeatherForSeed({ liveRoute, seed }),
+    nearbyRestStops: [],
+  }))
   const destination = stops[stops.length - 1]
   if (!destination) throw new Error('Live plan needs a destination stop')
   const route: RouteOption = {
@@ -309,7 +420,14 @@ export function buildLivePlan(args: BuildLivePlanArgs): TripPlan {
       timeZone: destination.timeZone,
       originTimeZone: liveRoute.origin.timeZone,
     }),
-    weatherTrack: weatherTrackForStops(stops),
-    callout: null,
+    weatherTrack: cachedLiveWeatherTrack({
+      liveRoute,
+      paceHours: args.paceHours,
+    }),
+    callout: buildLiveCallout({
+      liveRoute,
+      paceHours: args.paceHours,
+      departureMinutes: args.departureMinutes,
+    }),
   }
 }
