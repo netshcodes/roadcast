@@ -100,15 +100,61 @@ const SHARED_SLUG = (() => {
   return parts[0] === 'trip' && parts[1] ? decodeURIComponent(parts[1]) : null
 })()
 
-function readInitialView(): AppView {
-  if (SHARED_SLUG) return 'shared'
-  const opensPlanner =
+function opensPlannerFromUrl(): boolean {
+  return (
     SEARCH_PARAMS.has('demo') ||
     SEARCH_PARAMS.has('depart') ||
     SEARCH_PARAMS.has('route') ||
-    SEARCH_PARAMS.has('pace')
-  return opensPlanner ? 'planner' : 'welcome'
+    SEARCH_PARAMS.has('pace') ||
+    SEARCH_PARAMS.has('fromLat')
+  )
 }
+
+function readInitialView(): AppView {
+  if (SHARED_SLUG) return 'shared'
+  return opensPlannerFromUrl() ? 'planner' : 'welcome'
+}
+
+function readCoordinateParam(name: string): number | null {
+  const raw = SEARCH_PARAMS.get(name)
+  if (raw === null) return null
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : null
+}
+
+/** Restore the route encoded by the Share button, if the URL carries coordinates. */
+function readSharedPlaces(): {
+  readonly origin: PlaceSuggestion
+  readonly destination: PlaceSuggestion
+} | null {
+  const fromLat = readCoordinateParam('fromLat')
+  const fromLon = readCoordinateParam('fromLon')
+  const toLat = readCoordinateParam('toLat')
+  const toLon = readCoordinateParam('toLon')
+  if (fromLat === null || fromLon === null || toLat === null || toLon === null) {
+    return null
+  }
+  if (
+    Math.abs(fromLat) > 90 ||
+    Math.abs(toLat) > 90 ||
+    Math.abs(fromLon) > 180 ||
+    Math.abs(toLon) > 180
+  ) {
+    return null
+  }
+  return {
+    origin: placeFromLabel({
+      label: SEARCH_PARAMS.get('from') ?? 'Start',
+      coordinates: { lat: fromLat, lon: fromLon },
+    }),
+    destination: placeFromLabel({
+      label: SEARCH_PARAMS.get('to') ?? 'Destination',
+      coordinates: { lat: toLat, lon: toLon },
+    }),
+  }
+}
+
+const SHARED_PLACES = readSharedPlaces()
 
 function readInitialDeparture(): number {
   const value = Number(SEARCH_PARAMS.get('depart'))
@@ -175,8 +221,10 @@ function App() {
     crew: DEFAULT_CREW,
     amenities: DEFAULT_AMENITIES,
   }))
-  const [origin, setOrigin] = useState<PlaceSuggestion>(DEMO_ORIGIN)
-  const [destination, setDestination] = useState<PlaceSuggestion>(DEMO_DESTINATION)
+  const [origin, setOrigin] = useState<PlaceSuggestion>(SHARED_PLACES?.origin ?? DEMO_ORIGIN)
+  const [destination, setDestination] = useState<PlaceSuggestion>(
+    SHARED_PLACES?.destination ?? DEMO_DESTINATION,
+  )
   const [liveRoute, setLiveRoute] = useState<LiveRoute | null>(null)
   const [planning, setPlanning] = useState(false)
   const [planError, setPlanError] = useState<string | null>(null)
@@ -229,7 +277,7 @@ function App() {
     void getSessionUser().then((result) => {
       if (cancelled || result.error !== null || !result.data) return
       setAuthUser(result.data)
-      if (!SHARED_SLUG) setView(SEARCH_PARAMS.has('demo') ? 'planner' : 'home')
+      if (!SHARED_SLUG) setView(opensPlannerFromUrl() ? 'planner' : 'home')
     })
     return () => {
       cancelled = true
@@ -331,6 +379,13 @@ function App() {
     void planTripFor(origin, destination)
   }, [destination, origin, planTripFor])
 
+  const autoPlanRef = useRef(SHARED_PLACES !== null && SHARED_SLUG === null)
+  useEffect(() => {
+    if (!autoPlanRef.current) return
+    autoPlanRef.current = false
+    void planTripFor(origin, destination)
+  }, [destination, origin, planTripFor])
+
   const handleOpenSharedInPlanner = useCallback(() => {
     if (!sharedTrip) return
     const from = placeFromLabel({
@@ -406,6 +461,10 @@ function App() {
     const params = new URLSearchParams({
       from: originLabel,
       to: destinationLabel,
+      fromLat: String(origin.coordinates.lat),
+      fromLon: String(origin.coordinates.lon),
+      toLat: String(destination.coordinates.lat),
+      toLon: String(destination.coordinates.lon),
       depart: String(plan.departureMinutes),
       route: plan.tollMode,
       pace: String(paceHours),
@@ -420,8 +479,10 @@ function App() {
     }
   }, [
     authUser,
+    destination,
     destinationLabel,
     matchingBackendTrip,
+    origin,
     originLabel,
     paceHours,
     plan.departureMinutes,
