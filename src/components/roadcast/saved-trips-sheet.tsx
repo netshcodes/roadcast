@@ -1,4 +1,5 @@
-import { Bookmark, MapPin, Trash2, UserRound } from 'lucide-react'
+import { Bookmark, LogOut, MapPin, Trash2, UserRound } from 'lucide-react'
+import type { AuthUser } from '@/backend'
 import {
   Sheet,
   SheetContent,
@@ -6,25 +7,44 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { DEFAULT_ORIGIN, formatClockTime } from '@/trip'
-import type { SavedTrip } from './saved-trips'
+import {
+  formatClockTime,
+  DEFAULT_ORIGIN,
+  type RestPaceHours,
+  type TollMode,
+} from '@/trip'
+
+/** A saved route from either the local fallback or the Amplify backend. */
+export interface SavedTripItem {
+  readonly id: string
+  readonly source: 'local' | 'backend'
+  readonly title: string
+  readonly routeLabel: string
+  readonly departureMinutes: number
+  readonly tollMode: TollMode
+  readonly paceHours: RestPaceHours
+}
 
 interface SavedTripsSheetProps {
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
-  readonly trips: readonly SavedTrip[]
-  readonly onOpenTrip: (trip: SavedTrip) => void
-  readonly onDeleteTrip: (tripId: string) => void
+  readonly trips: readonly SavedTripItem[]
+  readonly authUser: AuthUser | null
+  readonly onOpenTrip: (trip: SavedTripItem) => void
+  readonly onDeleteTrip: (trip: SavedTripItem) => void
   readonly onOpenSignIn: () => void
+  readonly onSignOut: () => void
 }
 
 export function SavedTripsSheet({
   open,
   onOpenChange,
   trips,
+  authUser,
   onOpenTrip,
   onDeleteTrip,
   onOpenSignIn,
+  onSignOut,
 }: SavedTripsSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -37,7 +57,9 @@ export function SavedTripsSheet({
             Saved trips
           </SheetTitle>
           <SheetDescription className="text-body-sm text-ink-secondary">
-            Your routes stay on this device until you sign in.
+            {authUser
+              ? `Signed in as ${authUser.email ?? authUser.name ?? 'your account'}.`
+              : 'Your routes stay on this device until you sign in.'}
           </SheetDescription>
         </SheetHeader>
 
@@ -56,7 +78,7 @@ export function SavedTripsSheet({
             <ul className="flex flex-col gap-2">
               {trips.map((trip) => (
                 <li
-                  key={trip.id}
+                  key={`${trip.source}-${trip.id}`}
                   className="rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -66,12 +88,12 @@ export function SavedTripsSheet({
                       </p>
                       <p className="mt-0.5 flex items-center gap-1 truncate font-label text-label-md text-ink-secondary">
                         <MapPin className="size-3.5 shrink-0 text-signal-coral" aria-hidden="true" />
-                        {trip.originLabel} to {trip.destinationLabel}
+                        {trip.routeLabel}
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => onDeleteTrip(trip.id)}
+                      onClick={() => onDeleteTrip(trip)}
                       aria-label={`Delete ${trip.title}`}
                       className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-secondary transition-colors duration-120 hover:bg-storm-crimson-container hover:text-storm-crimson focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
                     >
@@ -101,14 +123,25 @@ export function SavedTripsSheet({
         </div>
 
         <div className="border-t-[1.5px] border-dashed border-crisp-border p-4">
-          <button
-            type="button"
-            onClick={onOpenSignIn}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-4 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
-          >
-            <UserRound className="size-4" aria-hidden="true" />
-            Sign in to sync across devices
-          </button>
+          {authUser ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-4 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              Sign out
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenSignIn}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-4 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              <UserRound className="size-4" aria-hidden="true" />
+              Sign in to sync across devices
+            </button>
+          )}
         </div>
       </SheetContent>
     </Sheet>

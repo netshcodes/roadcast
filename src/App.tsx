@@ -1,8 +1,22 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Map as LeafletMap } from 'leaflet'
+import {
+  createShareLink,
+  deleteTrip as deleteBackendTrip,
+  getSessionUser,
+  listSavedTrips,
+  saveTrip as saveBackendTrip,
+  signOut,
+  type AuthUser,
+  type NewTrip,
+  type NewTripStop,
+  type TripRow,
+} from '@/backend'
 import {
   buildTripPlan,
   compareRoutes,
+  DEFAULT_DESTINATION,
+  DEFAULT_ORIGIN,
   DEFAULT_REST_PACE_HOURS,
   DEPARTURE_DEFAULT_MINUTES,
   isWetCondition,
@@ -20,14 +34,30 @@ import {
   persistSavedTrips,
   type SavedTrip,
 } from '@/components/roadcast/saved-trips'
-import { SavedTripsSheet } from '@/components/roadcast/saved-trips-sheet'
+import {
+  SavedTripsSheet,
+  type SavedTripItem,
+} from '@/components/roadcast/saved-trips-sheet'
 import { SignInDialog } from '@/components/roadcast/sign-in-dialog'
 import { StopDetailCard } from '@/components/roadcast/stop-detail-card'
 import { TicketCard } from '@/components/roadcast/ticket-card'
 import { Timeline } from '@/components/roadcast/timeline'
 import { WeatherCallout } from '@/components/roadcast/weather-callout'
+import { WelcomeScreen } from '@/components/roadcast/welcome-screen'
 
 const SEARCH_PARAMS = new URLSearchParams(window.location.search)
+const NO_BACKEND_TRIPS: readonly TripRow[] = []
+
+type AppView = 'welcome' | 'planner'
+
+function readInitialView(): AppView {
+  const opensPlanner =
+    SEARCH_PARAMS.has('demo') ||
+    SEARCH_PARAMS.has('depart') ||
+    SEARCH_PARAMS.has('route') ||
+    SEARCH_PARAMS.has('pace')
+  return opensPlanner ? 'planner' : 'welcome'
+}
 
 function readInitialDeparture(): number {
   const value = Number(SEARCH_PARAMS.get('depart'))
@@ -43,13 +73,48 @@ function readInitialPace(): RestPaceHours {
   return REST_PACE_OPTIONS.find((option) => option === value) ?? DEFAULT_REST_PACE_HOURS
 }
 
+function tollModeFromAvoidTolls(avoidTolls: boolean): TollMode {
+  return avoidTolls ? 'no-tolls' : 'tolls'
+}
+
+function paceHoursFromInterval(value: number): RestPaceHours {
+  return REST_PACE_OPTIONS.find((option) => option === value) ?? DEFAULT_REST_PACE_HOURS
+}
+
+function toLocalItem(trip: SavedTrip): SavedTripItem {
+  return {
+    id: trip.id,
+    source: 'local',
+    title: trip.title,
+    routeLabel: `${trip.originLabel} to ${trip.destinationLabel}`,
+    departureMinutes: trip.departureMinutes,
+    tollMode: trip.tollMode,
+    paceHours: trip.paceHours,
+  }
+}
+
+function toBackendItem(trip: TripRow): SavedTripItem {
+  return {
+    id: trip.id,
+    source: 'backend',
+    title: trip.title,
+    routeLabel: `${trip.origin_label} to ${trip.dest_label}`,
+    departureMinutes: trip.departure_mins,
+    tollMode: tollModeFromAvoidTolls(trip.avoid_tolls),
+    paceHours: paceHoursFromInterval(trip.stop_interval_hrs),
+  }
+}
+
 function App() {
   const mapRef = useRef<LeafletMap | null>(null)
+  const [view, setView] = useState<AppView>(readInitialView)
   const [departureMinutes, setDepartureMinutes] = useState(readInitialDeparture)
   const [tollMode, setTollMode] = useState<TollMode>(readInitialTollMode)
   const [paceHours, setPaceHours] = useState<RestPaceHours>(readInitialPace)
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null)
   const [savedTrips, setSavedTrips] = useState<readonly SavedTrip[]>(() => loadSavedTrips())
+  const [backendTrips, setBackendTrips] = useState<readonly TripRow[]>([])
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null)
   const [savedTripsOpen, setSavedTripsOpen] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
   const [sheetExpanded, setSheetExpanded] = useState(false)
@@ -62,12 +127,51 @@ function App() {
   const comparison = useMemo(() => compareRoutes(), [])
   const selectedStop = plan.stops.find((stop) => stop.id === selectedStopId) ?? null
   const wetStop = plan.stops.find((stop) => isWetCondition(stop.weather.condition)) ?? null
-  const saved = savedTrips.some(
+
+  const savedLocally = savedTrips.some(
     (trip) =>
       trip.departureMinutes === plan.departureMinutes &&
       trip.tollMode === plan.tollMode &&
       trip.paceHours === paceHours,
   )
+  const activeBackendTrips = authUser ? backendTrips : NO_BACKEND_TRIPS
+  const matchingBackendTrip =
+    activeBackendTrips.find(
+      (trip) =>
+        trip.departure_mins === plan.departureMinutes &&
+        trip.avoid_tolls === (plan.tollMode === 'no-tolls') &&
+        trip.stop_interval_hrs === paceHours,
+    ) ?? null
+  const saved = savedLocally || matchingBackendTrip !== null
+
+  const savedItems = useMemo<readonly SavedTripItem[]>(
+    () => [...activeBackendTrips.map(toBackendItem), ...savedTrips.map(toLocalItem)],
+    [activeBackendTrips, savedTrips],
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    void getSessionUser().then((result) => {
+      if (cancelled || result.error !== null || !result.data) return
+      setAuthUser(result.data)
+      setView('planner')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!authUser) return
+    let cancelled = false
+    void listSavedTrips().then((result) => {
+      if (cancelled || result.error !== null) return
+      setBackendTrips(result.data)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [authUser])
 
   const handleSelectStop = useCallback((stopId: string) => {
     setSelectedStopId((current) => (current === stopId ? null : stopId))
@@ -80,7 +184,26 @@ function App() {
     })
   }, [])
 
-  const handleShare = useCallback(() => {
+  const handleShare = useCallback(async () => {
+    if (authUser && matchingBackendTrip) {
+      const result = await createShareLink({
+        tripId: matchingBackendTrip.id,
+        origin: window.location.origin,
+      })
+      if (result.error !== null) {
+        setShareLabel('Share failed')
+        return
+      }
+      try {
+        await navigator.clipboard.writeText(result.data.shareUrl)
+        setShareLabel('Link copied')
+        window.setTimeout(() => setShareLabel('Share'), 1600)
+      } catch {
+        setShareLabel('Copy failed')
+      }
+      return
+    }
+
     const params = new URLSearchParams({
       from: 'Charlotte, NC',
       to: 'Chicago, IL',
@@ -89,16 +212,59 @@ function App() {
       pace: String(paceHours),
     })
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`
-    navigator.clipboard
-      .writeText(url)
-      .then(() => {
-        setShareLabel('Link copied')
-        window.setTimeout(() => setShareLabel('Share'), 1600)
-      })
-      .catch(() => setShareLabel('Copy failed'))
-  }, [paceHours, plan.departureMinutes, plan.tollMode])
+    try {
+      await navigator.clipboard.writeText(url)
+      setShareLabel('Link copied')
+      window.setTimeout(() => setShareLabel('Share'), 1600)
+    } catch {
+      setShareLabel('Copy failed')
+    }
+  }, [authUser, matchingBackendTrip, paceHours, plan.departureMinutes, plan.tollMode])
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
+    if (authUser) {
+      const existing = backendTrips.find(
+        (trip) =>
+          trip.departure_mins === plan.departureMinutes &&
+          trip.avoid_tolls === (plan.tollMode === 'no-tolls') &&
+          trip.stop_interval_hrs === paceHours,
+      )
+      if (existing) {
+        const result = await deleteBackendTrip({ tripId: existing.id })
+        if (result.error !== null) return
+        setBackendTrips((current) => current.filter((trip) => trip.id !== existing.id))
+        return
+      }
+
+      const trip: NewTrip = {
+        title: 'Charlotte to Chicago',
+        originLabel: 'Charlotte, NC',
+        originLat: DEFAULT_ORIGIN.coordinates.lat,
+        originLng: DEFAULT_ORIGIN.coordinates.lon,
+        destinationLabel: 'Chicago, IL',
+        destinationLat: DEFAULT_DESTINATION.coordinates.lat,
+        destinationLng: DEFAULT_DESTINATION.coordinates.lon,
+        departureMinutes: plan.departureMinutes,
+        avoidTolls: plan.tollMode === 'no-tolls',
+        stopIntervalHours: paceHours,
+      }
+      const stops: readonly NewTripStop[] = plan.stops
+        .filter((stop) => stop.kind === 'rest')
+        .map((stop, index) => ({
+          stopOrder: index,
+          name: `${stop.name} rest stop`,
+          highway: null,
+          category: 'rest',
+          lat: stop.coordinates.lat,
+          lng: stop.coordinates.lon,
+          driveOffsetMins: stop.driveMinutesFromStart,
+        }))
+      const result = await saveBackendTrip({ trip, stops })
+      if (result.error !== null) return
+      setBackendTrips((current) => [result.data, ...current])
+      return
+    }
+
     setSavedTrips((current) => {
       const existing = current.find(
         (trip) =>
@@ -124,21 +290,49 @@ function App() {
       persistSavedTrips(next)
       return next
     })
-  }, [paceHours, plan.departureMinutes, plan.tollMode])
+  }, [authUser, backendTrips, paceHours, plan.departureMinutes, plan.stops, plan.tollMode])
 
-  const handleDeleteTrip = useCallback((tripId: string) => {
+  const handleDeleteTrip = useCallback(async (item: SavedTripItem) => {
+    if (item.source === 'backend') {
+      const result = await deleteBackendTrip({ tripId: item.id })
+      if (result.error !== null) return
+      setBackendTrips((current) => current.filter((trip) => trip.id !== item.id))
+      return
+    }
     setSavedTrips((current) => {
-      const next = current.filter((trip) => trip.id !== tripId)
+      const next = current.filter((trip) => trip.id !== item.id)
       persistSavedTrips(next)
       return next
     })
   }, [])
 
-  const handleOpenTrip = useCallback((trip: SavedTrip) => {
-    setDepartureMinutes(trip.departureMinutes)
-    setTollMode(trip.tollMode)
-    setPaceHours(trip.paceHours)
+  const handleOpenTrip = useCallback((item: SavedTripItem) => {
+    setDepartureMinutes(item.departureMinutes)
+    setTollMode(item.tollMode)
+    setPaceHours(item.paceHours)
     setSavedTripsOpen(false)
+  }, [])
+
+  const handleAuthenticated = useCallback((user: AuthUser) => {
+    setAuthUser(user)
+    setView('planner')
+  }, [])
+
+  const handleTryDemo = useCallback(() => {
+    const params = new URLSearchParams(window.location.search)
+    params.set('demo', '1')
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`)
+    setView('planner')
+  }, [])
+
+  const handleSignOut = useCallback(() => {
+    void signOut().then((result) => {
+      if (result.error !== null) return
+      setAuthUser(null)
+      setBackendTrips([])
+      setSavedTripsOpen(false)
+      setView('welcome')
+    })
   }, [])
 
   const handleZoomIn = useCallback(() => {
@@ -148,6 +342,12 @@ function App() {
   const handleZoomOut = useCallback(() => {
     mapRef.current?.zoomOut()
   }, [])
+
+  const accountLabel = authUser ? (authUser.name ?? authUser.email ?? 'Account') : 'Sign in'
+
+  if (view === 'welcome') {
+    return <WelcomeScreen onAuthenticated={handleAuthenticated} onTryDemo={handleTryDemo} />
+  }
 
   return (
     <main className="relative min-h-dvh overflow-hidden bg-atlas-canvas">
@@ -165,6 +365,7 @@ function App() {
           className="pointer-events-auto"
           saved={saved}
           shareLabel={shareLabel}
+          accountLabel={accountLabel}
           onShare={handleShare}
           onSave={handleSave}
           onOpenAccount={() => setSavedTripsOpen(true)}
@@ -288,14 +489,14 @@ function App() {
               <span className="flex items-center justify-center gap-1.5 font-label text-label-md tabular-nums text-ink-primary">
                 <span
                   className={
-                    plan.callout
+                    plan.callout || wetStop
                       ? 'size-2 rounded-full bg-storm-crimson'
                       : 'size-2 rounded-full bg-highway-green'
                   }
                   aria-hidden="true"
                 />
-                {plan.stops.length} stops · {plan.callout ? 'Rain on route' : 'Clear skies'} · Swipe
-                up for timeline
+                {plan.stops.length} stops · {plan.callout || wetStop ? 'Rain on route' : 'Clear skies'} ·
+                Swipe up for timeline
               </span>
             </button>
           </>
@@ -305,15 +506,21 @@ function App() {
       <SavedTripsSheet
         open={savedTripsOpen}
         onOpenChange={setSavedTripsOpen}
-        trips={savedTrips}
+        trips={savedItems}
+        authUser={authUser}
         onOpenTrip={handleOpenTrip}
         onDeleteTrip={handleDeleteTrip}
         onOpenSignIn={() => {
           setSavedTripsOpen(false)
           setSignInOpen(true)
         }}
+        onSignOut={handleSignOut}
       />
-      <SignInDialog open={signInOpen} onOpenChange={setSignInOpen} />
+      <SignInDialog
+        open={signInOpen}
+        onOpenChange={setSignInOpen}
+        onAuthenticated={handleAuthenticated}
+      />
     </main>
   )
 }

@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 interface ActionBarProps {
   readonly saved: boolean
   readonly shareLabel: string
+  readonly accountLabel: string
   readonly onShare: () => void
   readonly onSave: () => void
   readonly onOpenAccount: () => void
@@ -13,6 +14,7 @@ interface ActionBarProps {
 export function ActionBar({
   saved,
   shareLabel,
+  accountLabel,
   onShare,
   onSave,
   onOpenAccount,
@@ -47,7 +49,7 @@ export function ActionBar({
         <span className="inline-flex size-8 items-center justify-center rounded-sm border border-highway-green/20 bg-highway-green-container text-on-highway-green-container">
           <UserRound className="size-4" aria-hidden="true" />
         </span>
-        Sign in
+        {accountLabel}
       </button>
     </div>
   )
