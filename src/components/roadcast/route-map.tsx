@@ -69,7 +69,8 @@ export function RouteMap({
     mapRef.current = map
     L.tileLayer(MAP_TILE_URL, {
       attribution: MAP_TILE_ATTRIBUTION,
-      maxZoom: 20,
+      maxZoom: 19,
+      className: 'roadcast-map-tiles',
     }).addTo(map)
 
     const isDesktop = window.matchMedia('(min-width: 1024px)').matches

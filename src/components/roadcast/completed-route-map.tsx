@@ -22,7 +22,11 @@ export function CompletedRouteMap({ markers, className }: CompletedRouteMapProps
     const container = containerRef.current
     if (!container) return
     const map = L.map(container, { zoomControl: false })
-    L.tileLayer(MAP_TILE_URL, { attribution: MAP_TILE_ATTRIBUTION, maxZoom: 20 }).addTo(map)
+    L.tileLayer(MAP_TILE_URL, {
+      attribution: MAP_TILE_ATTRIBUTION,
+      maxZoom: 19,
+      className: 'roadcast-map-tiles',
+    }).addTo(map)
 
     const latlngs = ROUTE_PATH.map((point) => L.latLng(point.lat, point.lon))
     map.fitBounds(L.latLngBounds(latlngs), { padding: [24, 24] })
