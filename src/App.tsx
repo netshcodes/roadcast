@@ -13,6 +13,17 @@ import {
   type TripRow,
 } from '@/backend'
 import {
+  adjustCrewCount,
+  DEFAULT_AMENITIES,
+  DEFAULT_CREW,
+  describeCrew,
+  syncAmenitiesFromCrew,
+  toggleAmenity,
+  type CrewMemberKey,
+  type CrewPreferences,
+  type StopAmenityKey,
+} from '@/crew'
+import {
   buildTripPlan,
   compareRoutes,
   DEFAULT_DESTINATION,
@@ -26,6 +37,7 @@ import {
   type TollMode,
 } from '@/trip'
 import { ActionBar, ZoomControls } from '@/components/roadcast/action-bar'
+import { CrewPanel } from '@/components/roadcast/crew-panel'
 import { DepartureDial } from '@/components/roadcast/departure-dial'
 import { MobileHeader } from '@/components/roadcast/mobile-header'
 import { RouteMap } from '@/components/roadcast/route-map'
@@ -119,12 +131,18 @@ function App() {
   const [signInOpen, setSignInOpen] = useState(false)
   const [sheetExpanded, setSheetExpanded] = useState(false)
   const [shareLabel, setShareLabel] = useState('Share')
+  const [crewOpen, setCrewOpen] = useState(false)
+  const [crewPreferences, setCrewPreferences] = useState<CrewPreferences>(() => ({
+    crew: DEFAULT_CREW,
+    amenities: DEFAULT_AMENITIES,
+  }))
 
   const plan = useMemo(
     () => buildTripPlan({ departureMinutes, tollMode, paceHours }),
     [departureMinutes, tollMode, paceHours],
   )
   const comparison = useMemo(() => compareRoutes(), [])
+  const crewSummary = describeCrew(crewPreferences.crew)
   const selectedStop = plan.stops.find((stop) => stop.id === selectedStopId) ?? null
   const wetStop = plan.stops.find((stop) => isWetCondition(stop.weather.condition)) ?? null
 
@@ -182,6 +200,32 @@ function App() {
       const index = REST_PACE_OPTIONS.indexOf(current)
       return REST_PACE_OPTIONS[(index + 1) % REST_PACE_OPTIONS.length] ?? current
     })
+  }, [])
+
+  const handleCrewDelta = useCallback(
+    (args: { readonly key: CrewMemberKey; readonly delta: number }) => {
+      setCrewPreferences((current) => {
+        const crew = adjustCrewCount({
+          crew: current.crew,
+          key: args.key,
+          delta: args.delta,
+        })
+        return { crew, amenities: syncAmenitiesFromCrew(crew) }
+      })
+    },
+    [],
+  )
+
+  const handleAmenityToggle = useCallback((key: StopAmenityKey) => {
+    setCrewPreferences((current) => ({
+      ...current,
+      amenities: toggleAmenity({ amenities: current.amenities, key }),
+    }))
+  }, [])
+
+  const handleCrewReset = useCallback(() => {
+    const crew = { baby: 0, child: 0, dog: 0 }
+    setCrewPreferences({ crew, amenities: syncAmenitiesFromCrew(crew) })
   }, [])
 
   const handleShare = useCallback(async () => {
@@ -366,9 +410,13 @@ function App() {
           saved={saved}
           shareLabel={shareLabel}
           accountLabel={accountLabel}
+          crewLabel={crewSummary.shortLabel}
+          crewActive={crewSummary.hasCrew}
+          crewOpen={crewOpen}
           onShare={handleShare}
           onSave={handleSave}
           onOpenAccount={() => setSavedTripsOpen(true)}
+          onOpenCrew={() => setCrewOpen(true)}
         />
         <ZoomControls
           className="pointer-events-auto"
@@ -382,10 +430,12 @@ function App() {
         paceHours={paceHours}
         comparison={comparison}
         saved={saved}
+        crewLabel={crewSummary.shortLabel}
         onTollModeChange={setTollMode}
         onCyclePace={handleCyclePace}
         onSave={handleSave}
         onOpenAccount={() => setSavedTripsOpen(true)}
+        onOpenCrew={() => setCrewOpen(true)}
       />
 
       <aside
@@ -397,8 +447,10 @@ function App() {
           plan={plan}
           comparison={comparison}
           paceHours={paceHours}
+          crewLabel={crewSummary.shortLabel}
           onTollModeChange={setTollMode}
           onCyclePace={handleCyclePace}
+          onOpenCrew={() => setCrewOpen(true)}
         />
         <WeatherCallout
           className="pointer-events-auto"
@@ -421,6 +473,7 @@ function App() {
               stops={plan.stops}
               selectedStopId={selectedStopId}
               onSelectStop={handleSelectStop}
+              prioritizedAmenities={crewPreferences.amenities}
             />
           </div>
         </section>
@@ -471,6 +524,7 @@ function App() {
                 stops={plan.stops}
                 selectedStopId={selectedStopId}
                 onSelectStop={handleSelectStop}
+                prioritizedAmenities={crewPreferences.amenities}
               />
             </div>
           </section>
@@ -520,6 +574,15 @@ function App() {
         open={signInOpen}
         onOpenChange={setSignInOpen}
         onAuthenticated={handleAuthenticated}
+      />
+      <CrewPanel
+        open={crewOpen}
+        onOpenChange={setCrewOpen}
+        preferences={crewPreferences}
+        stops={plan.stops}
+        onCrewDelta={handleCrewDelta}
+        onAmenityToggle={handleAmenityToggle}
+        onReset={handleCrewReset}
       />
     </main>
   )

@@ -1,4 +1,9 @@
 import { CircleDot, Coffee, Flag } from 'lucide-react'
+import {
+  amenityLabel,
+  matchedAmenitiesForStop,
+  type StopAmenities,
+} from '@/crew'
 import { cn } from '@/lib/utils'
 import {
   formatDuration,
@@ -19,6 +24,7 @@ interface TimelineProps {
   readonly stops: readonly TripStop[]
   readonly selectedStopId: string | null
   readonly onSelectStop: (stopId: string) => void
+  readonly prioritizedAmenities?: StopAmenities
   readonly className?: string
 }
 
@@ -33,6 +39,7 @@ export function Timeline({
   stops,
   selectedStopId,
   onSelectStop,
+  prioritizedAmenities,
   className,
 }: TimelineProps) {
   return (
@@ -44,6 +51,13 @@ export function Timeline({
         const StopIcon = STOP_ICONS[stop.kind]
         const nearby = stop.nearbyRestStops[0]
         const leg = legMinutes({ stops, index })
+        const crewMatches =
+          nearby && prioritizedAmenities
+            ? matchedAmenitiesForStop({
+                restStopId: nearby.id,
+                amenities: prioritizedAmenities,
+              }).slice(0, 2)
+            : []
         return (
           <button
             key={stop.id}
@@ -112,6 +126,15 @@ export function Timeline({
                     {nearby.name}
                   </span>
                 )}
+
+                {crewMatches.map((key) => (
+                  <span
+                    key={key}
+                    className="inline-flex items-center rounded-full bg-highway-green-container px-2 py-0.5 font-label text-label-sm text-on-highway-green-container"
+                  >
+                    {amenityLabel(key)}
+                  </span>
+                ))}
 
                 {stop.kind !== 'origin' && (
                   <span className="ml-auto font-label text-label-sm tabular-nums text-ink-secondary">

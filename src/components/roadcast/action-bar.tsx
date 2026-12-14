@@ -1,13 +1,17 @@
-import { Bookmark, Share2, UserRound } from 'lucide-react'
+import { Bookmark, Share2, UserRound, UsersRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ActionBarProps {
   readonly saved: boolean
   readonly shareLabel: string
   readonly accountLabel: string
+  readonly crewLabel: string
+  readonly crewActive: boolean
+  readonly crewOpen: boolean
   readonly onShare: () => void
   readonly onSave: () => void
   readonly onOpenAccount: () => void
+  readonly onOpenCrew: () => void
   readonly className?: string
 }
 
@@ -15,13 +19,33 @@ export function ActionBar({
   saved,
   shareLabel,
   accountLabel,
+  crewLabel,
+  crewActive,
+  crewOpen,
   onShare,
   onSave,
   onOpenAccount,
+  onOpenCrew,
   className,
 }: ActionBarProps) {
   return (
     <div className={cn('flex items-center gap-2', className)}>
+      <button
+        type="button"
+        onClick={onOpenCrew}
+        aria-expanded={crewOpen}
+        aria-haspopup="dialog"
+        className={cn(
+          'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] px-4 py-2 font-label text-label-lg transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2',
+          crewActive || crewOpen
+            ? 'border-highway-green bg-highway-green-container text-on-highway-green-container'
+            : 'border-crisp-border bg-ticket-surface text-ink-primary hover:bg-atlas-canvas',
+        )}
+      >
+        <UsersRound className="size-4 text-highway-green" aria-hidden="true" />
+        Crew: {crewLabel}
+      </button>
+
       <button
         type="button"
         onClick={onShare}

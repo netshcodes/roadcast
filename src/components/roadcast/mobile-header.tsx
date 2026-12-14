@@ -1,4 +1,4 @@
-import { Bookmark, Coffee, Route, UserRound } from 'lucide-react'
+import { Bookmark, Coffee, Route, UserRound, UsersRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatMoney,
@@ -13,10 +13,12 @@ interface MobileHeaderProps {
   readonly paceHours: RestPaceHours
   readonly comparison: TollComparison
   readonly saved: boolean
+  readonly crewLabel: string
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onCyclePace: () => void
   readonly onSave: () => void
   readonly onOpenAccount: () => void
+  readonly onOpenCrew: () => void
 }
 
 export function MobileHeader({
@@ -24,10 +26,12 @@ export function MobileHeader({
   paceHours,
   comparison,
   saved,
+  crewLabel,
   onTollModeChange,
   onCyclePace,
   onSave,
   onOpenAccount,
+  onOpenCrew,
 }: MobileHeaderProps) {
   return (
     <header className="pointer-events-none relative z-20 px-3 pt-3 lg:hidden">
@@ -103,6 +107,16 @@ export function MobileHeader({
             {saved ? 'Saved' : 'Save'}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onOpenCrew}
+          aria-haspopup="dialog"
+          className="mt-1.5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+        >
+          <UsersRound className="size-4 text-highway-green" aria-hidden="true" />
+          Crew: {crewLabel}
+        </button>
       </div>
     </header>
   )

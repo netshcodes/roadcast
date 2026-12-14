@@ -1,4 +1,4 @@
-import { ArrowUpDown, Coffee, MapPin, Route } from 'lucide-react'
+import { ArrowUpDown, Coffee, MapPin, Route, UsersRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   DEFAULT_DESTINATION,
@@ -15,8 +15,10 @@ interface TicketCardProps {
   readonly plan: TripPlan
   readonly comparison: TollComparison
   readonly paceHours: RestPaceHours
+  readonly crewLabel: string
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onCyclePace: () => void
+  readonly onOpenCrew: () => void
   readonly className?: string
 }
 
@@ -28,8 +30,10 @@ export function TicketCard({
   plan,
   comparison,
   paceHours,
+  crewLabel,
   onTollModeChange,
   onCyclePace,
+  onOpenCrew,
   className,
 }: TicketCardProps) {
   return (
@@ -152,6 +156,16 @@ export function TicketCard({
           {paceLabel(paceHours)}
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={onOpenCrew}
+        aria-haspopup="dialog"
+        className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas px-3 py-1.5 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+      >
+        <UsersRound className="size-4 text-highway-green" aria-hidden="true" />
+        Crew: {crewLabel}
+      </button>
     </section>
   )
 }

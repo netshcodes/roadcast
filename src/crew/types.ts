@@ -1,0 +1,60 @@
+/** Travelers and pets that change which rest-stop amenities matter. */
+export type CrewMemberKey = 'baby' | 'child' | 'dog'
+
+/** Counts for each crew member type. */
+export interface CrewCounts {
+  readonly baby: number
+  readonly child: number
+  readonly dog: number
+}
+
+/** Amenities a stop can offer or a traveler can prioritize. */
+export type StopAmenityKey =
+  | 'familyRestroom'
+  | 'changingStation'
+  | 'petArea'
+  | 'playground'
+
+/** Which amenities are currently prioritized. */
+export interface StopAmenities {
+  readonly familyRestroom: boolean
+  readonly changingStation: boolean
+  readonly petArea: boolean
+  readonly playground: boolean
+}
+
+/** Crew counts plus their amenity priorities. */
+export interface CrewPreferences {
+  readonly crew: CrewCounts
+  readonly amenities: StopAmenities
+}
+
+/** Display data for one crew stepper. */
+export interface CrewMemberOption {
+  readonly key: CrewMemberKey
+  readonly label: string
+  readonly description: string
+}
+
+/** Display data for one amenity toggle. */
+export interface AmenityOption {
+  readonly key: StopAmenityKey
+  readonly label: string
+  readonly shortLabel: string
+}
+
+/** A rest stop with the amenities that match the crew. */
+export interface MatchedRestStop {
+  readonly id: string
+  readonly name: string
+  readonly atMile: number
+  readonly matchedAmenities: readonly StopAmenityKey[]
+}
+
+/** Short and long labels for the crew pills. */
+export interface CrewSummary {
+  readonly label: string
+  readonly shortLabel: string
+  readonly total: number
+  readonly hasCrew: boolean
+}
