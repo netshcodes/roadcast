@@ -54,7 +54,8 @@ export function StopDetailCard({
                 : 'Rest stop'}
           </p>
           <h2 className="truncate font-headline text-title-lg text-ink-primary">
-            {stop.name}, {stop.state}
+            {stop.name}
+            {stop.state ? `, ${stop.state}` : ''}
           </h2>
           <p className="mt-0.5 font-label text-label-md tabular-nums text-ink-secondary">
             ETA {stop.localEtaLabel} · {formatDuration(stop.driveMinutesFromStart)} from start

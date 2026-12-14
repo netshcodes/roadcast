@@ -26,8 +26,6 @@ import {
 import {
   buildTripPlan,
   compareRoutes,
-  DEFAULT_DESTINATION,
-  DEFAULT_ORIGIN,
   DEFAULT_REST_PACE_HOURS,
   DEPARTURE_DEFAULT_MINUTES,
   isWetCondition,
@@ -36,11 +34,20 @@ import {
   type RestPaceHours,
   type TollMode,
 } from '@/trip'
+import { DEMO_PLACES, type PlaceSuggestion } from '@/places'
+import {
+  buildLivePlan,
+  fetchForecasts,
+  forecastPointsFor,
+  type LiveRoute,
+} from '@/planner'
+import { fetchDrivingRoute } from '@/routing'
 import { ActionBar, ZoomControls } from '@/components/roadcast/action-bar'
 import { CrewPanel } from '@/components/roadcast/crew-panel'
 import { DepartureDial } from '@/components/roadcast/departure-dial'
 import { HomeScreen } from '@/components/roadcast/home-screen'
 import { MobileHeader } from '@/components/roadcast/mobile-header'
+import { RouteDialog } from '@/components/roadcast/route-dialog'
 import { RouteMap } from '@/components/roadcast/route-map'
 import {
   loadSavedTrips,
@@ -61,6 +68,26 @@ import type { PastTrip } from '@/travel'
 
 const SEARCH_PARAMS = new URLSearchParams(window.location.search)
 const NO_BACKEND_TRIPS: readonly TripRow[] = []
+
+function demoPlace(id: string): PlaceSuggestion {
+  const place = DEMO_PLACES.find((item) => item.id === id) ?? DEMO_PLACES[0]
+  if (!place) throw new Error('Demo places are missing')
+  return place
+}
+
+const DEMO_ORIGIN = demoPlace('charlotte-nc')
+const DEMO_DESTINATION = demoPlace('chicago-il')
+
+function labelForPlace(place: PlaceSuggestion): string {
+  return place.state ? `${place.name}, ${place.state}` : place.name
+}
+
+function routeLabelFor(args: {
+  readonly origin: PlaceSuggestion
+  readonly destination: PlaceSuggestion
+}): string {
+  return `${args.origin.shortLabel} → ${args.destination.shortLabel}`
+}
 
 type AppView = 'welcome' | 'home' | 'planner'
 
@@ -138,21 +165,35 @@ function App() {
     crew: DEFAULT_CREW,
     amenities: DEFAULT_AMENITIES,
   }))
+  const [origin, setOrigin] = useState<PlaceSuggestion>(DEMO_ORIGIN)
+  const [destination, setDestination] = useState<PlaceSuggestion>(DEMO_DESTINATION)
+  const [liveRoute, setLiveRoute] = useState<LiveRoute | null>(null)
+  const [planning, setPlanning] = useState(false)
+  const [planError, setPlanError] = useState<string | null>(null)
+  const [routeDialogOpen, setRouteDialogOpen] = useState(false)
+  const planRequestRef = useRef(0)
 
   const plan = useMemo(
-    () => buildTripPlan({ departureMinutes, tollMode, paceHours }),
-    [departureMinutes, tollMode, paceHours],
+    () =>
+      liveRoute
+        ? buildLivePlan({ liveRoute, departureMinutes, paceHours, tollMode })
+        : buildTripPlan({ departureMinutes, tollMode, paceHours }),
+    [departureMinutes, liveRoute, paceHours, tollMode],
   )
   const comparison = useMemo(() => compareRoutes(), [])
   const crewSummary = describeCrew(crewPreferences.crew)
   const selectedStop = plan.stops.find((stop) => stop.id === selectedStopId) ?? null
   const wetStop = plan.stops.find((stop) => isWetCondition(stop.weather.condition)) ?? null
 
+  const originLabel = labelForPlace(origin)
+  const destinationLabel = labelForPlace(destination)
   const savedLocally = savedTrips.some(
     (trip) =>
       trip.departureMinutes === plan.departureMinutes &&
       trip.tollMode === plan.tollMode &&
-      trip.paceHours === paceHours,
+      trip.paceHours === paceHours &&
+      trip.originLabel === originLabel &&
+      trip.destinationLabel === destinationLabel,
   )
   const activeBackendTrips = authUser ? backendTrips : NO_BACKEND_TRIPS
   const matchingBackendTrip =
@@ -160,7 +201,9 @@ function App() {
       (trip) =>
         trip.departure_mins === plan.departureMinutes &&
         trip.avoid_tolls === (plan.tollMode === 'no-tolls') &&
-        trip.stop_interval_hrs === paceHours,
+        trip.stop_interval_hrs === paceHours &&
+        trip.origin_label === originLabel &&
+        trip.dest_label === destinationLabel,
     ) ?? null
   const saved = savedLocally || matchingBackendTrip !== null
 
@@ -203,6 +246,58 @@ function App() {
       return REST_PACE_OPTIONS[(index + 1) % REST_PACE_OPTIONS.length] ?? current
     })
   }, [])
+
+  const handleOriginChange = useCallback((place: PlaceSuggestion) => {
+    setOrigin(place)
+    setPlanError(null)
+  }, [])
+
+  const handleDestinationChange = useCallback((place: PlaceSuggestion) => {
+    setDestination(place)
+    setPlanError(null)
+  }, [])
+
+  const handleSwapPlaces = useCallback(() => {
+    setOrigin(destination)
+    setDestination(origin)
+    setPlanError(null)
+  }, [destination, origin])
+
+  const handlePlanTrip = useCallback(async () => {
+    const requestId = planRequestRef.current + 1
+    planRequestRef.current = requestId
+    setPlanning(true)
+    setPlanError(null)
+    const routed = await fetchDrivingRoute({
+      origin: origin.coordinates,
+      destination: destination.coordinates,
+    })
+    if (planRequestRef.current !== requestId) return
+    if (routed.route === null) {
+      setPlanning(false)
+      setPlanError(routed.error)
+      return
+    }
+    const points = forecastPointsFor({
+      route: routed.route,
+      destinationTimeZone: destination.timeZone,
+    })
+    const forecast = await fetchForecasts({ points })
+    if (planRequestRef.current !== requestId) return
+    setPlanning(false)
+    if (forecast.forecasts.length !== points.length) {
+      setPlanError(forecast.error ?? 'Could not load the weather forecast.')
+      return
+    }
+    setLiveRoute({
+      origin,
+      destination,
+      route: routed.route,
+      points,
+      forecasts: forecast.forecasts,
+    })
+    setSelectedStopId(null)
+  }, [destination, origin])
 
   const handleCrewDelta = useCallback(
     (args: { readonly key: CrewMemberKey; readonly delta: number }) => {
@@ -251,8 +346,8 @@ function App() {
     }
 
     const params = new URLSearchParams({
-      from: 'Charlotte, NC',
-      to: 'Chicago, IL',
+      from: originLabel,
+      to: destinationLabel,
       depart: String(plan.departureMinutes),
       route: plan.tollMode,
       pace: String(paceHours),
@@ -265,7 +360,15 @@ function App() {
     } catch {
       setShareLabel('Copy failed')
     }
-  }, [authUser, matchingBackendTrip, paceHours, plan.departureMinutes, plan.tollMode])
+  }, [
+    authUser,
+    destinationLabel,
+    matchingBackendTrip,
+    originLabel,
+    paceHours,
+    plan.departureMinutes,
+    plan.tollMode,
+  ])
 
   const handleSave = useCallback(async () => {
     if (authUser) {
@@ -273,7 +376,9 @@ function App() {
         (trip) =>
           trip.departure_mins === plan.departureMinutes &&
           trip.avoid_tolls === (plan.tollMode === 'no-tolls') &&
-          trip.stop_interval_hrs === paceHours,
+          trip.stop_interval_hrs === paceHours &&
+          trip.origin_label === originLabel &&
+          trip.dest_label === destinationLabel,
       )
       if (existing) {
         const result = await deleteBackendTrip({ tripId: existing.id })
@@ -283,13 +388,13 @@ function App() {
       }
 
       const trip: NewTrip = {
-        title: 'Charlotte to Chicago',
-        originLabel: 'Charlotte, NC',
-        originLat: DEFAULT_ORIGIN.coordinates.lat,
-        originLng: DEFAULT_ORIGIN.coordinates.lon,
-        destinationLabel: 'Chicago, IL',
-        destinationLat: DEFAULT_DESTINATION.coordinates.lat,
-        destinationLng: DEFAULT_DESTINATION.coordinates.lon,
+        title: `${origin.name} to ${destination.name}`,
+        originLabel,
+        originLat: origin.coordinates.lat,
+        originLng: origin.coordinates.lon,
+        destinationLabel,
+        destinationLat: destination.coordinates.lat,
+        destinationLng: destination.coordinates.lon,
         departureMinutes: plan.departureMinutes,
         avoidTolls: plan.tollMode === 'no-tolls',
         stopIntervalHours: paceHours,
@@ -316,16 +421,18 @@ function App() {
         (trip) =>
           trip.departureMinutes === plan.departureMinutes &&
           trip.tollMode === plan.tollMode &&
-          trip.paceHours === paceHours,
+          trip.paceHours === paceHours &&
+          trip.originLabel === originLabel &&
+          trip.destinationLabel === destinationLabel,
       )
       const next: readonly SavedTrip[] = existing
         ? current.filter((trip) => trip.id !== existing.id)
         : [
             {
               id: crypto.randomUUID(),
-              title: 'Charlotte to Chicago',
-              originLabel: 'Charlotte, NC',
-              destinationLabel: 'Chicago, IL',
+              title: `${origin.name} to ${destination.name}`,
+              originLabel,
+              destinationLabel,
               departureMinutes: plan.departureMinutes,
               tollMode: plan.tollMode,
               paceHours,
@@ -336,7 +443,18 @@ function App() {
       persistSavedTrips(next)
       return next
     })
-  }, [authUser, backendTrips, paceHours, plan.departureMinutes, plan.stops, plan.tollMode])
+  }, [
+    authUser,
+    backendTrips,
+    destination,
+    destinationLabel,
+    origin,
+    originLabel,
+    paceHours,
+    plan.departureMinutes,
+    plan.stops,
+    plan.tollMode,
+  ])
 
   const handleDeleteTrip = useCallback(async (item: SavedTripItem) => {
     if (item.source === 'backend') {
@@ -464,6 +582,9 @@ function App() {
         comparison={comparison}
         saved={saved}
         crewLabel={crewSummary.shortLabel}
+        routeLabel={routeLabelFor({ origin, destination })}
+        tollComparisonEnabled={liveRoute === null}
+        onEditRoute={() => setRouteDialogOpen(true)}
         onTollModeChange={setTollMode}
         onCyclePace={handleCyclePace}
         onSave={handleSave}
@@ -482,6 +603,15 @@ function App() {
           comparison={comparison}
           paceHours={paceHours}
           crewLabel={crewSummary.shortLabel}
+          origin={origin}
+          destination={destination}
+          planning={planning}
+          planError={planError}
+          customRoute={liveRoute !== null}
+          onOriginChange={handleOriginChange}
+          onDestinationChange={handleDestinationChange}
+          onSwap={handleSwapPlaces}
+          onPlan={() => void handlePlanTrip()}
           onTollModeChange={setTollMode}
           onCyclePace={handleCyclePace}
           onOpenCrew={() => setCrewOpen(true)}
@@ -617,6 +747,18 @@ function App() {
         onCrewDelta={handleCrewDelta}
         onAmenityToggle={handleAmenityToggle}
         onReset={handleCrewReset}
+      />
+      <RouteDialog
+        open={routeDialogOpen}
+        onOpenChange={setRouteDialogOpen}
+        origin={origin}
+        destination={destination}
+        planning={planning}
+        planError={planError}
+        onOriginChange={handleOriginChange}
+        onDestinationChange={handleDestinationChange}
+        onSwap={handleSwapPlaces}
+        onPlan={() => void handlePlanTrip()}
       />
     </main>
   )

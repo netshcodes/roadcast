@@ -571,16 +571,20 @@ export const CORRIDOR_ANCHORS = [
   },
 ] satisfies readonly CorridorAnchor[]
 
-/** Offset from the origin's wall clock, in minutes. */
+/** Offset from Eastern time, in minutes. Subtract the origin's offset for local comparisons. */
 export const TIME_ZONE_OFFSET_MINUTES = {
   'America/New_York': 0,
   'America/Chicago': -60,
+  'America/Denver': -120,
+  'America/Los_Angeles': -180,
 } satisfies Record<TimeZoneId, number>
 
 /** Short zone labels used next to ETAs. */
 export const TIME_ZONE_LABELS = {
   'America/New_York': 'ET',
   'America/Chicago': 'CT',
+  'America/Denver': 'MT',
+  'America/Los_Angeles': 'PT',
 } satisfies Record<TimeZoneId, string>
 
 /** Severity order for merging weather into the dial track. */

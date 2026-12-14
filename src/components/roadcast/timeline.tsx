@@ -92,7 +92,8 @@ export function Timeline({
             <span className="min-w-0 flex-1">
               <span className="flex items-center justify-between gap-2">
                 <span className="truncate font-title text-title-sm text-ink-primary">
-                  {stop.name}, {stop.state}
+                  {stop.name}
+                  {stop.state ? `, ${stop.state}` : ''}
                 </span>
                 <span className="shrink-0 font-label text-label-md tabular-nums text-ink-primary">
                   {stop.kind === 'origin' ? '' : `ETA ${stop.localEtaLabel}`}

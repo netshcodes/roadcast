@@ -1,8 +1,7 @@
-import { ArrowUpDown, Coffee, MapPin, Route, UsersRound } from 'lucide-react'
+import { Coffee, Route, UsersRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import type { PlaceSuggestion } from '@/places'
 import {
-  DEFAULT_DESTINATION,
-  DEFAULT_ORIGIN,
   formatDuration,
   formatMoney,
   type RestPaceHours,
@@ -10,12 +9,22 @@ import {
   type TollMode,
   type TripPlan,
 } from '@/trip'
+import { RouteEditor } from './route-editor'
 
 interface TicketCardProps {
   readonly plan: TripPlan
   readonly comparison: TollComparison
   readonly paceHours: RestPaceHours
   readonly crewLabel: string
+  readonly origin: PlaceSuggestion
+  readonly destination: PlaceSuggestion
+  readonly planning: boolean
+  readonly planError: string | null
+  readonly customRoute: boolean
+  readonly onOriginChange: (place: PlaceSuggestion) => void
+  readonly onDestinationChange: (place: PlaceSuggestion) => void
+  readonly onSwap: () => void
+  readonly onPlan: () => void
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onCyclePace: () => void
   readonly onOpenCrew: () => void
@@ -31,6 +40,15 @@ export function TicketCard({
   comparison,
   paceHours,
   crewLabel,
+  origin,
+  destination,
+  planning,
+  planError,
+  customRoute,
+  onOriginChange,
+  onDestinationChange,
+  onSwap,
+  onPlan,
   onTollModeChange,
   onCyclePace,
   onOpenCrew,
@@ -55,46 +73,16 @@ export function TicketCard({
         </span>
       </header>
 
-      <div className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-md border-[1.5px] border-crisp-border bg-atlas-canvas p-2.5">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex items-center gap-2.5 px-1">
-            <span className="size-2.5 shrink-0 rounded-full bg-highway-green" aria-hidden="true" />
-            <label htmlFor="origin-input" className="sr-only">
-              Origin city
-            </label>
-            <input
-              id="origin-input"
-              type="text"
-              value={`${DEFAULT_ORIGIN.name}, ${DEFAULT_ORIGIN.state}`}
-              readOnly
-              className="w-full truncate border-0 bg-transparent p-0 font-title text-title-sm text-ink-primary focus:outline-none"
-            />
-          </div>
-          <div className="ml-5 border-t-[1.5px] border-dashed border-crisp-border" />
-          <div className="flex items-center gap-2.5 px-1">
-            <MapPin className="size-4 shrink-0 text-signal-coral" aria-hidden="true" />
-            <label htmlFor="destination-input" className="sr-only">
-              Destination city
-            </label>
-            <input
-              id="destination-input"
-              type="text"
-              value={`${DEFAULT_DESTINATION.name}, ${DEFAULT_DESTINATION.state}`}
-              readOnly
-              className="w-full truncate border-0 bg-transparent p-0 font-title text-title-sm text-ink-primary focus:outline-none"
-            />
-          </div>
-        </div>
-        <button
-          type="button"
-          disabled
-          aria-label="Swap origin and destination"
-          title="Route editing comes in the next milestone"
-          className="inline-flex size-11 items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface text-ink-primary disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <ArrowUpDown className="size-4" aria-hidden="true" />
-        </button>
-      </div>
+      <RouteEditor
+        origin={origin}
+        destination={destination}
+        planning={planning}
+        planError={planError}
+        onOriginChange={onOriginChange}
+        onDestinationChange={onDestinationChange}
+        onSwap={onSwap}
+        onPlan={onPlan}
+      />
 
       <div
         role="group"
@@ -104,9 +92,10 @@ export function TicketCard({
         <button
           type="button"
           onClick={() => onTollModeChange('tolls')}
+          disabled={customRoute}
           aria-pressed={plan.tollMode === 'tolls'}
           className={cn(
-            'flex min-h-[44px] flex-col items-start justify-center rounded-sm border-[1.5px] px-2.5 py-1.5 text-left transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+            'flex min-h-[44px] flex-col items-start justify-center rounded-sm border-[1.5px] px-2.5 py-1.5 text-left transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green disabled:cursor-not-allowed disabled:opacity-50',
             plan.tollMode === 'tolls'
               ? 'border-highway-green bg-ticket-surface'
               : 'border-transparent bg-transparent hover:bg-ticket-surface/60',
@@ -122,9 +111,10 @@ export function TicketCard({
         <button
           type="button"
           onClick={() => onTollModeChange('no-tolls')}
+          disabled={customRoute}
           aria-pressed={plan.tollMode === 'no-tolls'}
           className={cn(
-            'flex min-h-[44px] flex-col items-start justify-center rounded-sm border-[1.5px] px-2.5 py-1.5 text-left transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+            'flex min-h-[44px] flex-col items-start justify-center rounded-sm border-[1.5px] px-2.5 py-1.5 text-left transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green disabled:cursor-not-allowed disabled:opacity-50',
             plan.tollMode === 'no-tolls'
               ? 'border-highway-green bg-ticket-surface'
               : 'border-transparent bg-transparent hover:bg-ticket-surface/60',
@@ -142,6 +132,11 @@ export function TicketCard({
           </span>
         </button>
       </div>
+      {customRoute && (
+        <p className="mt-1.5 font-label text-label-sm text-ink-secondary">
+          Toll comparison is available on the Charlotte to Chicago demo.
+        </p>
+      )}
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t-[1.5px] border-dashed border-crisp-border pt-2.5">
         <p className="text-balance font-label text-label-md tabular-nums text-ink-secondary">

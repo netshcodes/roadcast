@@ -14,6 +14,9 @@ interface MobileHeaderProps {
   readonly comparison: TollComparison
   readonly saved: boolean
   readonly crewLabel: string
+  readonly routeLabel: string
+  readonly tollComparisonEnabled: boolean
+  readonly onEditRoute: () => void
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onCyclePace: () => void
   readonly onSave: () => void
@@ -28,6 +31,9 @@ export function MobileHeader({
   comparison,
   saved,
   crewLabel,
+  routeLabel,
+  tollComparisonEnabled,
+  onEditRoute,
   onTollModeChange,
   onCyclePace,
   onSave,
@@ -43,9 +49,13 @@ export function MobileHeader({
             <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-highway-green text-white">
               <Route className="size-4" aria-hidden="true" />
             </span>
-            <p className="truncate font-title text-title-sm text-ink-primary">
-              Charlotte, NC → Chicago, IL
-            </p>
+            <button
+              type="button"
+              onClick={onEditRoute}
+              className="truncate rounded-sm text-left font-title text-title-sm text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              {routeLabel}
+            </button>
           </div>
           <button
             type="button"
@@ -71,9 +81,10 @@ export function MobileHeader({
           <button
             type="button"
             onClick={() => onTollModeChange('no-tolls')}
+            disabled={!tollComparisonEnabled}
             aria-pressed={plan.tollMode === 'no-tolls'}
             className={cn(
-              'inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] px-2.5 font-label text-label-md tabular-nums transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+              'inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] px-2.5 font-label text-label-md tabular-nums transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green disabled:cursor-not-allowed disabled:opacity-50',
               plan.tollMode === 'no-tolls'
                 ? 'border-highway-green bg-highway-green-container text-on-highway-green-container'
                 : 'border-crisp-border bg-atlas-canvas text-ink-primary',
@@ -86,9 +97,10 @@ export function MobileHeader({
           <button
             type="button"
             onClick={() => onTollModeChange('tolls')}
+            disabled={!tollComparisonEnabled}
             aria-pressed={plan.tollMode === 'tolls'}
             className={cn(
-              'inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] px-2.5 font-label text-label-md tabular-nums transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+              'inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] px-2.5 font-label text-label-md tabular-nums transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green disabled:cursor-not-allowed disabled:opacity-50',
               plan.tollMode === 'tolls'
                 ? 'border-highway-green bg-highway-green-container text-on-highway-green-container'
                 : 'border-crisp-border bg-atlas-canvas text-ink-primary',

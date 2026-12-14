@@ -4,8 +4,12 @@ export interface Coordinates {
   readonly lon: number
 }
 
-/** IANA zones the Charlotte → Chicago corridor crosses. */
-export type TimeZoneId = 'America/New_York' | 'America/Chicago'
+/** IANA zones the US highway planner can cross. */
+export type TimeZoneId =
+  | 'America/New_York'
+  | 'America/Chicago'
+  | 'America/Denver'
+  | 'America/Los_Angeles'
 
 /** A named place on the trip. */
 export interface Place {

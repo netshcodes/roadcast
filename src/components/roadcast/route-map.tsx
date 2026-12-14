@@ -42,7 +42,8 @@ function markerHtml(args: {
       ? 'bg-[#D97706]'
       : 'bg-[#0B6E4F]'
   const ring = args.selected ? 'ring-2 ring-[#0B6E4F] ring-offset-2' : ''
-  const label = `${args.stop.name}, ${args.stop.state}, ${args.stop.localEtaLabel}, ${args.stop.weather.tempF} degrees, ${conditionLabel}`
+  const place = args.stop.state ? `${args.stop.name}, ${args.stop.state}` : args.stop.name
+  const label = `${place}, ${args.stop.localEtaLabel}, ${args.stop.weather.tempF} degrees, ${conditionLabel}`
   return `<button type="button" class="pointer-events-auto flex flex-col items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E4F]" aria-label="${escapeHtml(label)}">
     <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full border-[1.5px] px-2.5 py-1 text-[12px] font-semibold tabular-nums ${pillTone} ${ring}">
       <span class="size-2 rounded-full ${dotTone}" aria-hidden="true"></span>
