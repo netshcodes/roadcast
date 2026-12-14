@@ -11,10 +11,7 @@ import {
   type TollMode,
   type TripStop,
 } from '@/trip'
-
-const TILE_URL = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+import { escapeHtml, MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from './helpers'
 
 interface RouteMapProps {
   readonly stops: readonly TripStop[]
@@ -27,14 +24,6 @@ interface RouteMapProps {
 
 function toLatLngs(path: readonly Coordinates[]): L.LatLng[] {
   return path.map((point) => L.latLng(point.lat, point.lon))
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
 }
 
 function markerHtml(args: {
@@ -78,8 +67,8 @@ export function RouteMap({
     if (!container) return
     const map = L.map(container, { zoomControl: false })
     mapRef.current = map
-    L.tileLayer(TILE_URL, {
-      attribution: TILE_ATTRIBUTION,
+    L.tileLayer(MAP_TILE_URL, {
+      attribution: MAP_TILE_ATTRIBUTION,
       maxZoom: 20,
     }).addTo(map)
 

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { AuthUser } from '@/backend'
 import { cn } from '@/lib/utils'
+import { PostTripReminder } from './post-trip-reminder'
 import { DEFAULT_DESTINATION, DEFAULT_ORIGIN } from '@/trip'
 import {
   DEFAULT_TOLL_PASSES,
@@ -54,7 +55,10 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
   const [expandedTripId, setExpandedTripId] = useState<string | null>(
     DEMO_PAST_TRIPS.find((trip) => trip.tollStatus === 'unpaid')?.id ?? null,
   )
+  const [reminderTripId, setReminderTripId] = useState<string | null>(null)
+  const [snoozedLabel, setSnoozedLabel] = useState<string | null>(null)
   const summary = summarizeUnpaid(trips)
+  const reminderTrip = trips.find((trip) => trip.id === reminderTripId) ?? null
   const displayName = authUser.name ?? authUser.email ?? 'Traveler'
   const initials = initialsFor({ name: authUser.name, email: authUser.email })
 
@@ -86,6 +90,7 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
     if (!firstUnpaid) return
     setPastTravelVisible(true)
     setExpandedTripId(firstUnpaid.id)
+    setReminderTripId(firstUnpaid.id)
   }
 
   return (
@@ -185,6 +190,20 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
               All past tolls are settled.
             </p>
           </aside>
+        )}
+
+        {snoozedLabel && (
+          <p className="flex items-center gap-2 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-3 py-2 font-label text-label-md text-ink-secondary">
+            <BellRing className="size-4 shrink-0 text-rest-marigold" aria-hidden="true" />
+            Toll reminder snoozed until {snoozedLabel}.
+            <button
+              type="button"
+              onClick={() => setSnoozedLabel(null)}
+              className="ml-auto shrink-0 rounded-sm px-2 py-1 text-highway-green hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              Dismiss
+            </button>
+          </p>
         )}
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[440px_1fr]">
@@ -336,6 +355,7 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
                     }
                     onReplan={() => onReplanTrip(trip)}
                     onMarkPaid={() => handleMarkTripPaid(trip.id)}
+                    onPayToll={() => setReminderTripId(trip.id)}
                     onTogglePlaza={(plazaId) =>
                       handleTogglePlaza({ tripId: trip.id, plazaId })
                     }
@@ -346,6 +366,14 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
           )}
         </div>
       </main>
+
+      <PostTripReminder
+        trip={reminderTrip}
+        onClose={() => setReminderTripId(null)}
+        onTogglePlaza={handleTogglePlaza}
+        onMarkAllPaid={handleMarkTripPaid}
+        onSnooze={setSnoozedLabel}
+      />
     </div>
   )
 }
@@ -356,6 +384,7 @@ interface PastTripCardProps {
   readonly onToggleExpanded: () => void
   readonly onReplan: () => void
   readonly onMarkPaid: () => void
+  readonly onPayToll: () => void
   readonly onTogglePlaza: (plazaId: string) => void
 }
 
@@ -365,6 +394,7 @@ function PastTripCard({
   onToggleExpanded,
   onReplan,
   onMarkPaid,
+  onPayToll,
   onTogglePlaza,
 }: PastTripCardProps) {
   const unpaid = trip.tollStatus === 'unpaid'
@@ -433,7 +463,7 @@ function PastTripCard({
         <div className="flex flex-wrap items-center gap-2 border-t-[1.5px] border-dashed border-rest-marigold/50 pt-2">
           <button
             type="button"
-            onClick={onToggleExpanded}
+            onClick={onPayToll}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-3.5 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
           >
             <CreditCard className="size-4 text-highway-green" aria-hidden="true" />

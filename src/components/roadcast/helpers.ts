@@ -24,6 +24,21 @@ export const SERVICE_LABELS = {
   ev: 'EV charging',
 } satisfies Record<RestStopService, string>
 
+/** CartoDB Positron tiles, shared by every Leaflet map. */
+export const MAP_TILE_URL =
+  'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+export const MAP_TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+
+/** Escape a value before it goes into marker HTML. */
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
 /** Weather-track colors for the departure dial: green, marigold, crimson. */
 export const WEATHER_TRACK_COLORS = {
   clear: '#A7F3D0',
