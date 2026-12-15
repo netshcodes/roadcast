@@ -2,6 +2,7 @@ import type {
   Coordinates,
   CorridorAnchor,
   DeparturePreset,
+  DetectedToll,
   Place,
   RestPaceHours,
   RestStopSeed,
@@ -470,7 +471,6 @@ export const TOLL_ROUTE = {
   label: 'Tolls OK',
   distanceMiles: 755,
   durationMinutes: 700,
-  tollCostUsd: 18.5,
   path: ROUTE_PATH,
 } satisfies RouteOption
 
@@ -480,7 +480,6 @@ export const NO_TOLL_ROUTE = {
   label: 'No tolls',
   distanceMiles: 772,
   durationMinutes: 735,
-  tollCostUsd: 0,
   path: NO_TOLL_PATH,
 } satisfies RouteOption
 
@@ -517,6 +516,30 @@ export const MIN_LEG_MINUTES = 30
 
 /** A rest stop is "nearby" within this many miles of an itinerary stop. */
 export const NEARBY_REST_STOP_RADIUS_MILES = 40
+
+/** The two known toll plazas on the cached Charlotte to Chicago corridor. */
+export const DEMO_DETECTED_TOLLS = [
+  {
+    id: 'wv-turnpike-ghent',
+    roadName: 'West Virginia Turnpike',
+    highway: 'I-77 N',
+    plazaName: 'Ghent Plaza',
+    operator: 'West Virginia Parkways Authority',
+    payUrl: 'https://www.wvturnpike.com/',
+    coordinates: { lat: 37.5965, lon: -81.0731 },
+    status: 'unpaid',
+  },
+  {
+    id: 'chicago-skyway',
+    roadName: 'Chicago Skyway',
+    highway: 'I-90 W',
+    plazaName: 'Skyway Main Plaza',
+    operator: 'Chicago Skyway Concession Company',
+    payUrl: 'https://www.skywaybridge.com/',
+    coordinates: { lat: 41.7222, lon: -87.5529 },
+    status: 'unpaid',
+  },
+] satisfies readonly DetectedToll[]
 
 /** Corridor cities that name stops and supply local weather. */
 export const CORRIDOR_ANCHORS = [

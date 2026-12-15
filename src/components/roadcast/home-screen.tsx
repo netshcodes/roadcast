@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   BellRing,
   CheckCircle2,
+  ExternalLink,
   ChevronDown,
   Compass,
   CreditCard,
@@ -19,7 +20,6 @@ import {
   DEFAULT_TOLL_PASSES,
   DEMO_PAST_TRIPS,
   describeTollPasses,
-  formatCents,
   markTripPaid,
   passCount,
   setPlazaPaid,
@@ -27,7 +27,6 @@ import {
   TOLL_PASS_OPTIONS,
   tollStatusLabel,
   toggleTollPass,
-  unpaidTotalForTrip,
   type PastTrip,
 } from '@/travel'
 
@@ -152,8 +151,7 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
               </span>
               <div className="min-w-0">
                 <h2 className="font-title text-title-md text-on-rest-marigold-container">
-                  You went through {summary.unpaidPlazaCount} tolls (
-                  {formatCents(summary.unpaidTotalCents)}). Have you paid yet?
+                  You went through {summary.unpaidPlazaCount} tolls. Have you paid yet?
                 </h2>
                 <p className="mt-0.5 text-body-sm text-on-rest-marigold-container/90">
                   West Virginia Turnpike and Chicago Skyway from Dec 10. Mark each plaza paid
@@ -467,7 +465,7 @@ function PastTripCard({
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-3.5 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
           >
             <CreditCard className="size-4 text-highway-green" aria-hidden="true" />
-            Pay toll ({formatCents(unpaidTotalForTrip(trip))})
+            Pay toll
           </button>
           <button
             type="button"
@@ -497,9 +495,17 @@ function PastTripCard({
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="font-headline text-title-md tabular-nums text-ink-primary">
-                  {formatCents(plaza.amountCents)}
-                </span>
+                {plaza.payUrl && (
+                  <a
+                    href={plaza.payUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-2.5 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+                  >
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                    Pay online
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => onTogglePlaza(plaza.id)}

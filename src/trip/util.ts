@@ -2,6 +2,7 @@ import {
   CONDITION_SEVERITY,
   CORRIDOR_ANCHORS,
   DEFAULT_ORIGIN,
+  DEMO_DETECTED_TOLLS,
   DEPARTURE_DEFAULT_MINUTES,
   DEPARTURE_MINUTES_MAX,
   DEPARTURE_MINUTES_MIN,
@@ -95,19 +96,14 @@ export function formatDuration(totalMinutes: number): string {
   return `${hours}h ${remainder}m`
 }
 
-/** USD with two decimals, e.g. `$18.50`. */
-export function formatMoney(usd: number): string {
-  return `$${usd.toFixed(2)}`
-}
-
 /** Whole miles, e.g. `755 mi`. */
 export function formatMiles(miles: number): string {
   return `${Math.round(miles)} mi`
 }
 
-/** Ticket summary, e.g. `$18.50 · 11h 40m · 755 mi`. */
+/** Ticket summary, e.g. `11h 40m · 755 mi`. */
 export function formatRouteSummary(route: RouteOption): string {
-  return `${formatMoney(route.tollCostUsd)} · ${formatDuration(route.durationMinutes)} · ${formatMiles(route.distanceMiles)}`
+  return `${formatDuration(route.durationMinutes)} · ${formatMiles(route.distanceMiles)}`
 }
 
 /** The legacy service list implied by an amenity list. */
@@ -130,12 +126,11 @@ export function getRouteOption(tollMode: TollMode): RouteOption {
   return route
 }
 
-/** Toll versus no-toll savings and penalties. */
+/** Toll versus no-toll time and distance penalties. */
 export function compareRoutes(): TollComparison {
   return {
     tolls: TOLL_ROUTE,
     noTolls: NO_TOLL_ROUTE,
-    savingsUsd: TOLL_ROUTE.tollCostUsd - NO_TOLL_ROUTE.tollCostUsd,
     extraMinutes: NO_TOLL_ROUTE.durationMinutes - TOLL_ROUTE.durationMinutes,
     extraMiles: NO_TOLL_ROUTE.distanceMiles - TOLL_ROUTE.distanceMiles,
   }
@@ -446,5 +441,6 @@ export function buildTripPlan(args: BuildTripPlanArgs): TripPlan {
       paceHours: args.paceHours,
       departureMinutes,
     }),
+    detectedTolls: args.tollMode === 'tolls' ? DEMO_DETECTED_TOLLS : [],
   }
 }

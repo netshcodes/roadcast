@@ -445,7 +445,6 @@ export function buildLivePlan(args: BuildLivePlanArgs): TripPlan {
     label: args.tollMode === 'tolls' ? 'Fastest route' : 'No tolls',
     distanceMiles: Math.round(liveRoute.route.distanceMiles),
     durationMinutes: liveRoute.route.durationMinutes,
-    tollCostUsd: 0,
     path: liveRoute.route.path,
   }
   return {
@@ -473,5 +472,6 @@ export function buildLivePlan(args: BuildLivePlanArgs): TripPlan {
       paceHours: args.paceHours,
       departureMinutes: args.departureMinutes,
     }),
+    detectedTolls: liveRoute.detectedTolls,
   }
 }

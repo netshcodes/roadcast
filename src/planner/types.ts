@@ -2,6 +2,7 @@ import type { PlaceSuggestion } from '@/places'
 import type { DrivingRoute } from '@/routing'
 import type {
   Coordinates,
+  DetectedToll,
   PlannedRestStop,
   RestPaceHours,
   RestStopCandidate,
@@ -60,6 +61,7 @@ export interface LiveRoute {
   readonly points: readonly ForecastPoint[]
   readonly forecasts: readonly ForecastSeries[]
   readonly restStops: readonly RestStopCandidate[]
+  readonly detectedTolls: readonly DetectedToll[]
 }
 
 /** Arguments for one render of a live plan. */

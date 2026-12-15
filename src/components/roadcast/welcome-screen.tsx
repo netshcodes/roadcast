@@ -12,7 +12,7 @@ const FEATURES = [
   {
     icon: Coins,
     title: 'Smart toll vs. no-toll comparison',
-    body: 'Weigh fastest highway times against $0 no-toll detours with exact savings.',
+    body: 'Weigh fastest highway times against no-toll detours, with the extra time and miles.',
     iconClass: 'bg-highway-green-container text-on-highway-green-container',
   },
   {

@@ -6,8 +6,8 @@ export interface TollPlaza {
   readonly id: string
   readonly name: string
   readonly highway: string
-  readonly amountCents: number
   readonly passedAtLabel: string
+  readonly payUrl: string | null
   readonly paid: boolean
 }
 
@@ -18,7 +18,6 @@ export interface PastTrip {
   readonly dateLabel: string
   readonly distanceMiles: number
   readonly tollStatus: TollStatus
-  readonly tollTotalCents: number
   readonly tollPass: string | null
   readonly tollMode: 'tolls' | 'no-tolls'
   readonly departureMinutes: number
@@ -34,7 +33,6 @@ export interface TollPassOption {
 
 /** Totals across every unpaid trip. */
 export interface TollSummary {
-  readonly unpaidTotalCents: number
   readonly unpaidPlazaCount: number
   readonly unpaidTripCount: number
 }

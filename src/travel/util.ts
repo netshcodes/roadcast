@@ -1,22 +1,19 @@
 import type { PastTrip, TollPlaza, TollStatus, TollSummary } from './types'
 
-/** Cents as a dollar string, e.g. 1850 becomes `$18.50`. */
-export function formatCents(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`
+export function unpaidCountForTrip(trip: PastTrip): number {
+  return trip.plazas.filter((plaza) => !plaza.paid).length
 }
 
-export function unpaidTotalForTrip(trip: PastTrip): number {
-  return trip.plazas
-    .filter((plaza) => !plaza.paid)
-    .reduce((total, plaza) => total + plaza.amountCents, 0)
+/** `1 toll` or `2 tolls`, used in badges and banners. */
+export function tollCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'toll' : 'tolls'}`
 }
 
 export function summarizeUnpaid(trips: readonly PastTrip[]): TollSummary {
   const unpaid = trips.filter((trip) => trip.tollStatus === 'unpaid')
   return {
-    unpaidTotalCents: unpaid.reduce((total, trip) => total + unpaidTotalForTrip(trip), 0),
     unpaidPlazaCount: unpaid.reduce(
-      (count, trip) => count + trip.plazas.filter((plaza) => !plaza.paid).length,
+      (count, trip) => count + unpaidCountForTrip(trip),
       0,
     ),
     unpaidTripCount: unpaid.length,
@@ -24,23 +21,21 @@ export function summarizeUnpaid(trips: readonly PastTrip[]): TollSummary {
 }
 
 export function tollStatusLabel(trip: PastTrip): string {
+  const count = trip.plazas.length
   switch (trip.tollStatus) {
     case 'none':
-      return 'No tolls · $0'
+      return 'No tolls'
     case 'unpaid':
-      return `Unpaid · ${formatCents(unpaidTotalForTrip(trip))}`
+      return `Unpaid · ${tollCountLabel(count)}`
     case 'paid':
-      return trip.tollPass
-        ? `Paid via ${trip.tollPass} · ${formatCents(trip.tollTotalCents)}`
-        : `Paid · ${formatCents(trip.tollTotalCents)}`
+      return trip.tollPass ? `Paid via ${trip.tollPass}` : `Paid · ${tollCountLabel(count)}`
   }
 }
 
 function withPlazas(trip: PastTrip, plazas: readonly TollPlaza[]): PastTrip {
-  const tollTotalCents = plazas.reduce((total, plaza) => total + plaza.amountCents, 0)
   const tollStatus: TollStatus =
     plazas.length === 0 ? 'none' : plazas.some((plaza) => !plaza.paid) ? 'unpaid' : 'paid'
-  return { ...trip, plazas, tollTotalCents, tollStatus }
+  return { ...trip, plazas, tollStatus }
 }
 
 export function setPlazaPaid(args: {

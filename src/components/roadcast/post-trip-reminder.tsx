@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, Flag, ReceiptText, X } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Flag, ReceiptText, X } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-import { formatCents, unpaidTotalForTrip, type PastTrip } from '@/travel'
+import { unpaidCountForTrip, type PastTrip } from '@/travel'
 import { CompletedRouteMap, type CompletedRouteMarker } from './completed-route-map'
 
 const SNOOZE_OPTIONS = ['Tonight 8 PM', 'Tomorrow 9 AM', 'In 3 days'] as const
@@ -32,14 +32,14 @@ export function PostTripReminder({
     if (!trip) return []
     return trip.plazas.map((plaza, index) => ({
       id: plaza.id,
-      label: `${plaza.name} · ${formatCents(plaza.amountCents)}`,
+      label: `${plaza.name} · ${plaza.highway}`,
       fraction:
         trip.plazas.length === 1 ? 0.5 : 0.3 + (index / (trip.plazas.length - 1)) * 0.5,
     }))
   }, [trip])
 
   if (!trip) return null
-  const due = unpaidTotalForTrip(trip)
+  const unpaidCount = unpaidCountForTrip(trip)
 
   return (
     <Dialog
@@ -62,13 +62,16 @@ export function PostTripReminder({
               Toll payment reminder
             </DialogTitle>
             <DialogDescription className="mt-0.5 text-body-sm text-ink-secondary">
-              {trip.routeLabel} · {trip.distanceMiles} miles
+              {trip.routeLabel} · {trip.distanceMiles} miles · {trip.plazas.length} toll plazas
+              passed
             </DialogDescription>
           </div>
           <div className="shrink-0 pr-8 text-right">
-            <span className="block font-label text-label-sm text-ink-secondary">Total due</span>
+            <span className="block font-label text-label-sm text-ink-secondary">
+              {trip.plazas.length} toll plazas
+            </span>
             <span className="font-headline text-headline-lg tabular-nums text-on-signal-coral-container">
-              {formatCents(due)}
+              {unpaidCount === 0 ? 'Paid' : `${unpaidCount} unpaid`}
             </span>
           </div>
           <button
@@ -111,9 +114,17 @@ export function PostTripReminder({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="font-headline text-title-md tabular-nums text-ink-primary">
-                    {formatCents(plaza.amountCents)}
-                  </span>
+                  {plaza.payUrl && (
+                    <a
+                      href={plaza.payUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-2.5 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+                    >
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                      Pay online
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() => onTogglePlaza({ tripId: trip.id, plazaId: plaza.id })}
@@ -175,11 +186,11 @@ export function PostTripReminder({
           <button
             type="button"
             onClick={() => onMarkAllPaid(trip.id)}
-            disabled={due === 0}
+            disabled={unpaidCount === 0}
             className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-5 py-2 font-label text-label-lg text-white transition-opacity duration-120 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
           >
             <CheckCircle2 className="size-4" aria-hidden="true" />
-            {due === 0 ? 'All tolls paid' : `Mark all ${formatCents(due)} paid`}
+            {unpaidCount === 0 ? 'All tolls paid' : 'Mark all tolls paid'}
           </button>
         </footer>
       </DialogContent>

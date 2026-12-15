@@ -1,7 +1,7 @@
 import { Bookmark, Coffee, Route, UserRound, UsersRound, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
-  formatMoney,
+  formatDuration,
   type RestPaceHours,
   type TollComparison,
   type TollMode,
@@ -91,7 +91,7 @@ export function MobileHeader({
             )}
           >
             <span className="size-2 rounded-full bg-highway-green" aria-hidden="true" />
-            No tolls · {formatMoney(comparison.noTolls.tollCostUsd)}
+            No tolls · {formatDuration(comparison.noTolls.durationMinutes)}
           </button>
 
           <button
@@ -106,7 +106,7 @@ export function MobileHeader({
                 : 'border-crisp-border bg-atlas-canvas text-ink-primary',
             )}
           >
-            Tolls · {formatMoney(comparison.tolls.tollCostUsd)}
+            Tolls · {formatDuration(comparison.tolls.durationMinutes)}
           </button>
 
           <button

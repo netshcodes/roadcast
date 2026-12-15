@@ -22,14 +22,25 @@ export interface Place {
 /** Which route variant the user picked. */
 export type TollMode = 'tolls' | 'no-tolls'
 
-/** A route option with its drive time, distance, cost, and map path. */
+/** A route option with its drive time, distance, and map path. */
 export interface RouteOption {
   readonly id: TollMode
   readonly label: string
   readonly distanceMiles: number
   readonly durationMinutes: number
-  readonly tollCostUsd: number
   readonly path: readonly Coordinates[]
+}
+
+/** A toll plaza or gantry detected on the active route. */
+export interface DetectedToll {
+  readonly id: string
+  readonly roadName: string
+  readonly highway: string
+  readonly plazaName: string
+  readonly operator: string
+  readonly payUrl: string | null
+  readonly coordinates: Coordinates
+  readonly status: 'unpaid' | 'paid'
 }
 
 /** Weather buckets shared by the timeline, map pins, and callout. */
@@ -145,7 +156,6 @@ export interface WeatherCallout {
 export interface TollComparison {
   readonly tolls: RouteOption
   readonly noTolls: RouteOption
-  readonly savingsUsd: number
   readonly extraMinutes: number
   readonly extraMiles: number
 }
@@ -177,4 +187,5 @@ export interface TripPlan {
   readonly arrivalLabel: string
   readonly weatherTrack: readonly WeatherTrackSegment[]
   readonly callout: WeatherCallout | null
+  readonly detectedTolls: readonly DetectedToll[]
 }

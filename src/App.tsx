@@ -30,6 +30,7 @@ import {
   buildTripPlan,
   compareRoutes,
   DEFAULT_REST_PACE_HOURS,
+  DEMO_DETECTED_TOLLS,
   DEPARTURE_DEFAULT_MINUTES,
   isWetCondition,
   REST_PACE_OPTIONS,
@@ -231,6 +232,7 @@ function App() {
   const [planning, setPlanning] = useState(false)
   const [planError, setPlanError] = useState<string | null>(null)
   const [routeDialogOpen, setRouteDialogOpen] = useState(false)
+  const [tollReminderEnabled, setTollReminderEnabled] = useState(true)
   const [sharedTrip, setSharedTrip] = useState<SharedTrip | null>(null)
   const [sharedError, setSharedError] = useState<string | null>(null)
   const planRequestRef = useRef(0)
@@ -253,6 +255,9 @@ function App() {
     })
   }, [crewPreferences.amenities, departureMinutes, liveRoute, paceHours, tollMode])
   const comparison = useMemo(() => compareRoutes(), [])
+  const tollCount = liveRoute
+    ? liveRoute.detectedTolls.length
+    : DEMO_DETECTED_TOLLS.length
   const crewSummary = describeCrew(crewPreferences.crew)
   const selectedStop = plan.stops.find((stop) => stop.id === selectedStopId) ?? null
   const wetStop = plan.stops.find((stop) => isWetCondition(stop.weather.condition)) ?? null
@@ -390,6 +395,7 @@ function App() {
       points,
       forecasts: forecast.forecasts,
       restStops: restStops.candidates,
+      detectedTolls: [],
     })
     setSelectedStopId(null)
   }, [])
@@ -760,6 +766,9 @@ function App() {
           planning={planning}
           planError={planError}
           customRoute={liveRoute !== null}
+          tollCount={tollCount}
+          tollReminderEnabled={tollReminderEnabled}
+          onToggleTollReminder={() => setTollReminderEnabled((current) => !current)}
           onOriginChange={handleOriginChange}
           onDestinationChange={handleDestinationChange}
           onSwap={handleSwapPlaces}
