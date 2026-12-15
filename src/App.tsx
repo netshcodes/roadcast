@@ -32,6 +32,7 @@ import {
   DEFAULT_REST_PACE_HOURS,
   DEMO_DETECTED_TOLLS,
   DEPARTURE_DEFAULT_MINUTES,
+  getRouteOption,
   isWetCondition,
   REST_PACE_OPTIONS,
   snapDepartureMinutes,
@@ -71,10 +72,17 @@ import { TicketCard } from '@/components/roadcast/ticket-card'
 import { Timeline } from '@/components/roadcast/timeline'
 import { WeatherCallout } from '@/components/roadcast/weather-callout'
 import { WelcomeScreen } from '@/components/roadcast/welcome-screen'
-import type { PastTrip } from '@/travel'
+import { DEMO_PAST_TRIPS, type PastTrip } from '@/travel'
 
 const SEARCH_PARAMS = new URLSearchParams(window.location.search)
 const NO_BACKEND_TRIPS: readonly TripRow[] = []
+
+/** Demo mode behaves like a signed-in account without touching the backend. */
+const DEMO_USER = {
+  id: 'demo',
+  email: null,
+  name: 'Demo',
+} satisfies AuthUser
 
 function demoPlace(id: string): PlaceSuggestion {
   const place = DEMO_PLACES.find((item) => item.id === id) ?? DEMO_PLACES[0]
@@ -116,6 +124,7 @@ function opensPlannerFromUrl(): boolean {
 
 function readInitialView(): AppView {
   if (SHARED_SLUG) return 'shared'
+  if (SEARCH_PARAMS.has('demo')) return 'home'
   return opensPlannerFromUrl() ? 'planner' : 'welcome'
 }
 
@@ -194,6 +203,23 @@ function toLocalItem(trip: SavedTrip): SavedTripItem {
   }
 }
 
+/** A saved backend trip, shown as past travel until toll state is stored. */
+function toPastTrip(row: TripRow): PastTrip {
+  const tollMode = tollModeFromAvoidTolls(row.avoid_tolls)
+  return {
+    id: row.id,
+    routeLabel: `${row.origin_label} → ${row.dest_label}`,
+    dateLabel: new Date(row.created_at).toLocaleDateString(),
+    distanceMiles: Math.round(getRouteOption(tollMode).distanceMiles),
+    tollStatus: 'none',
+    tollPass: null,
+    tollMode,
+    departureMinutes: row.departure_mins,
+    paceHours: paceHoursFromInterval(row.stop_interval_hrs),
+    plazas: [],
+  }
+}
+
 function toBackendItem(trip: TripRow): SavedTripItem {
   return {
     id: trip.id,
@@ -209,6 +235,7 @@ function toBackendItem(trip: TripRow): SavedTripItem {
 function App() {
   const mapRef = useRef<LeafletMap | null>(null)
   const [view, setView] = useState<AppView>(readInitialView)
+  const [demoMode, setDemoMode] = useState(() => SEARCH_PARAMS.has('demo'))
   const [departureMinutes, setDepartureMinutes] = useState(readInitialDeparture)
   const [tollMode, setTollMode] = useState<TollMode>(readInitialTollMode)
   const [paceHours, setPaceHours] = useState<RestPaceHours>(readInitialPace)
@@ -256,6 +283,7 @@ function App() {
     })
   }, [crewPreferences.amenities, departureMinutes, liveRoute, paceHours, tollMode])
   const comparison = useMemo(() => compareRoutes(), [])
+  const displayUser = authUser ?? (demoMode ? DEMO_USER : null)
   const tollCount = liveRoute
     ? liveRoute.detectedTolls.length
     : DEMO_DETECTED_TOLLS.length
@@ -274,6 +302,10 @@ function App() {
       trip.destinationLabel === destinationLabel,
   )
   const activeBackendTrips = authUser ? backendTrips : NO_BACKEND_TRIPS
+  const pastTrips = useMemo(
+    () => activeBackendTrips.map(toPastTrip),
+    [activeBackendTrips],
+  )
   const matchingBackendTrip =
     activeBackendTrips.find(
       (trip) =>
@@ -295,7 +327,9 @@ function App() {
     void getSessionUser().then((result) => {
       if (cancelled || result.error !== null || !result.data) return
       setAuthUser(result.data)
-      if (!SHARED_SLUG) setView(opensPlannerFromUrl() ? 'planner' : 'home')
+      if (!SHARED_SLUG && !SEARCH_PARAMS.has('demo')) {
+        setView(opensPlannerFromUrl() ? 'planner' : 'home')
+      }
     })
     return () => {
       cancelled = true
@@ -632,7 +666,8 @@ function App() {
     const params = new URLSearchParams(window.location.search)
     params.set('demo', '1')
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`)
-    setView('planner')
+    setDemoMode(true)
+    setView('home')
   }, [])
 
   const handleExitDemo = useCallback(() => {
@@ -644,6 +679,7 @@ function App() {
       '',
       `${window.location.pathname}${query ? `?${query}` : ''}`,
     )
+    setDemoMode(false)
     setView('welcome')
   }, [])
 
@@ -655,6 +691,12 @@ function App() {
   }, [])
 
   const handleSignOut = useCallback(() => {
+    if (demoMode) {
+      setDemoMode(false)
+      setSavedTripsOpen(false)
+      setView('welcome')
+      return
+    }
     void signOut().then((result) => {
       if (result.error !== null) return
       setAuthUser(null)
@@ -662,7 +704,7 @@ function App() {
       setSavedTripsOpen(false)
       setView('welcome')
     })
-  }, [])
+  }, [demoMode])
 
   const handleZoomIn = useCallback(() => {
     mapRef.current?.zoomIn()
@@ -672,7 +714,13 @@ function App() {
     mapRef.current?.zoomOut()
   }, [])
 
-  const accountLabel = authUser ? (authUser.name ?? authUser.email ?? 'Account') : 'Sign in'
+  const handleLocate = useCallback(() => {
+    mapRef.current?.locate({ setView: true, maxZoom: 10, timeout: 8000 })
+  }, [])
+
+  const accountLabel = displayUser
+    ? (displayUser.name ?? displayUser.email ?? 'Account')
+    : 'Sign in'
 
   if (view === 'shared') {
     return (
@@ -688,14 +736,15 @@ function App() {
     )
   }
 
-  if (view === 'welcome' || (view === 'home' && !authUser)) {
+  if (view === 'welcome' || (view === 'home' && !displayUser)) {
     return <WelcomeScreen onAuthenticated={handleAuthenticated} onTryDemo={handleTryDemo} />
   }
 
-  if (view === 'home' && authUser) {
+  if (view === 'home' && displayUser) {
     return (
       <HomeScreen
-        authUser={authUser}
+        authUser={displayUser}
+        pastTrips={demoMode ? DEMO_PAST_TRIPS : pastTrips}
         onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
           setOrigin(nextOrigin)
           setDestination(nextDestination)
@@ -738,6 +787,7 @@ function App() {
           className="pointer-events-auto"
           onZoomIn={handleZoomIn}
           onZoomOut={handleZoomOut}
+          onLocate={handleLocate}
         />
       </div>
 

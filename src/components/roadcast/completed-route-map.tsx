@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import * as L from 'leaflet'
-import { coordinatesAtFraction, ROUTE_PATH } from '@/trip'
+import { coordinatesAtFraction, ROUTE_PATH, US_MAP_BOUNDS } from '@/trip'
 import { cn } from '@/lib/utils'
 import { escapeHtml, MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from './helpers'
 
@@ -21,7 +21,16 @@ export function CompletedRouteMap({ markers, className }: CompletedRouteMapProps
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-    const map = L.map(container, { zoomControl: false, worldCopyJump: true })
+    const usBounds = L.latLngBounds(
+      [US_MAP_BOUNDS.southWest.lat, US_MAP_BOUNDS.southWest.lon],
+      [US_MAP_BOUNDS.northEast.lat, US_MAP_BOUNDS.northEast.lon],
+    )
+    const map = L.map(container, {
+      zoomControl: false,
+      worldCopyJump: true,
+      maxBounds: usBounds,
+      maxBoundsViscosity: 1,
+    })
     L.tileLayer(MAP_TILE_URL, {
       attribution: MAP_TILE_ATTRIBUTION,
       maxZoom: 19,
@@ -30,6 +39,7 @@ export function CompletedRouteMap({ markers, className }: CompletedRouteMapProps
 
     const latlngs = ROUTE_PATH.map((point) => L.latLng(point.lat, point.lon))
     map.fitBounds(L.latLngBounds(latlngs), { padding: [24, 24] })
+    map.setMinZoom(map.getBoundsZoom(usBounds))
 
     L.polyline(latlngs, {
       color: '#FFFFFF',

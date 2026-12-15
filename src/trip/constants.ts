@@ -714,6 +714,12 @@ export const STOP_AMENITY_LABELS = {
   picnic: 'Picnic area',
 } satisfies Record<StopAmenity, string>
 
+/** Padded continental US view the Leaflet atlas is confined to. */
+export const US_MAP_BOUNDS = {
+  southWest: { lat: 22.5, lon: -127.5 },
+  northEast: { lat: 51.0, lon: -64.0 },
+} satisfies { readonly southWest: Coordinates; readonly northEast: Coordinates }
+
 /** How far off the route a rest-stop candidate may sit. */
 export const REST_STOP_CORRIDOR_MILES = 3
 

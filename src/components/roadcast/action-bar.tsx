@@ -1,4 +1,4 @@
-import { Bookmark, Share2, UserRound, UsersRound, X } from 'lucide-react'
+import { Bookmark, LocateFixed, Share2, UserRound, UsersRound, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ActionBarProps {
@@ -95,10 +95,16 @@ export function ActionBar({
 interface ZoomControlsProps {
   readonly onZoomIn: () => void
   readonly onZoomOut: () => void
+  readonly onLocate?: () => void
   readonly className?: string
 }
 
-export function ZoomControls({ onZoomIn, onZoomOut, className }: ZoomControlsProps) {
+export function ZoomControls({
+  onZoomIn,
+  onZoomOut,
+  onLocate,
+  className,
+}: ZoomControlsProps) {
   return (
     <div
       role="group"
@@ -128,6 +134,16 @@ export function ZoomControls({ onZoomIn, onZoomOut, className }: ZoomControlsPro
           −
         </span>
       </button>
+      {onLocate && (
+        <button
+          type="button"
+          onClick={onLocate}
+          aria-label="Show my location"
+          className="inline-flex size-11 items-center justify-center border-t-[1.5px] border-crisp-border text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-highway-green"
+        >
+          <LocateFixed className="size-4" aria-hidden="true" />
+        </button>
+      )}
     </div>
   )
 }

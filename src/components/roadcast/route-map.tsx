@@ -5,6 +5,7 @@ import {
   NO_TOLL_ROUTE,
   ROUTE_PATH,
   TOLL_ROUTE,
+  US_MAP_BOUNDS,
   WEATHER_CONDITION_LABELS,
   type Coordinates,
   type RouteOption,
@@ -85,7 +86,16 @@ export function RouteMap({
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-    const map = L.map(container, { zoomControl: false, worldCopyJump: true })
+    const usBounds = L.latLngBounds(
+      [US_MAP_BOUNDS.southWest.lat, US_MAP_BOUNDS.southWest.lon],
+      [US_MAP_BOUNDS.northEast.lat, US_MAP_BOUNDS.northEast.lon],
+    )
+    const map = L.map(container, {
+      zoomControl: false,
+      worldCopyJump: true,
+      maxBounds: usBounds,
+      maxBoundsViscosity: 1,
+    })
     mapRef.current = map
     L.tileLayer(MAP_TILE_URL, {
       attribution: MAP_TILE_ATTRIBUTION,
@@ -98,6 +108,7 @@ export function RouteMap({
       paddingTopLeft: isDesktop ? [420, 80] : [24, 260],
       paddingBottomRight: isDesktop ? [80, 160] : [24, 300],
     })
+    map.setMinZoom(map.getBoundsZoom(usBounds))
 
     const handleResize = () => map.invalidateSize()
     window.addEventListener('resize', handleResize)

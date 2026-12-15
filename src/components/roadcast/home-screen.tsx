@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   BellRing,
   CheckCircle2,
@@ -17,7 +17,6 @@ import { RouteEditor } from './route-editor'
 import { DEMO_PLACES, type PlaceSuggestion } from '@/places'
 import {
   DEFAULT_TOLL_PASSES,
-  DEMO_PAST_TRIPS,
   describeTollPasses,
   markTripPaid,
   passCount,
@@ -31,6 +30,7 @@ import {
 
 interface HomeScreenProps {
   readonly authUser: AuthUser
+  readonly pastTrips: readonly PastTrip[]
   readonly onPlanTrip: (args: {
     readonly origin: PlaceSuggestion
     readonly destination: PlaceSuggestion
@@ -49,14 +49,37 @@ function initialsFor(args: { readonly name: string | null; readonly email: strin
     .join('')
 }
 
-export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: HomeScreenProps) {
-  const [trips, setTrips] = useState<readonly PastTrip[]>(DEMO_PAST_TRIPS)
+export function HomeScreen({
+  authUser,
+  pastTrips,
+  onPlanTrip,
+  onReplanTrip,
+  onSignOut,
+}: HomeScreenProps) {
+  const [paidTrips, setPaidTrips] = useState<ReadonlySet<string>>(() => new Set())
+  const [paidPlazas, setPaidPlazas] = useState<ReadonlySet<string>>(() => new Set())
   const [origin, setOrigin] = useState<PlaceSuggestion>(DEMO_PLACES[0])
   const [destination, setDestination] = useState<PlaceSuggestion>(DEMO_PLACES[1])
   const [passes, setPasses] = useState<readonly string[]>(DEFAULT_TOLL_PASSES)
   const [pastTravelVisible, setPastTravelVisible] = useState(true)
   const [expandedTripId, setExpandedTripId] = useState<string | null>(
-    DEMO_PAST_TRIPS.find((trip) => trip.tollStatus === 'unpaid')?.id ?? null,
+    pastTrips.find((trip) => trip.tollStatus === 'unpaid')?.id ?? null,
+  )
+  const trips = useMemo(
+    () =>
+      pastTrips.map((trip) => {
+        let next = trip
+        for (const plaza of trip.plazas) {
+          if (!plaza.paid && paidPlazas.has(`${trip.id}:${plaza.id}`)) {
+            next = setPlazaPaid({ trip: next, plazaId: plaza.id, paid: true })
+          }
+        }
+        if (next.tollStatus === 'unpaid' && paidTrips.has(trip.id)) {
+          next = markTripPaid(next)
+        }
+        return next
+      }),
+    [paidPlazas, paidTrips, pastTrips],
   )
   const [reminderTripId, setReminderTripId] = useState<string | null>(null)
   const [snoozedLabel, setSnoozedLabel] = useState<string | null>(null)
@@ -66,26 +89,31 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
   const initials = initialsFor({ name: authUser.name, email: authUser.email })
 
   function handleTogglePlaza(args: { readonly tripId: string; readonly plazaId: string }): void {
-    setTrips((current) =>
-      current.map((trip) => {
-        if (trip.id !== args.tripId) return trip
-        const plaza = trip.plazas.find((item) => item.id === args.plazaId)
-        if (!plaza) return trip
-        return setPlazaPaid({ trip, plazaId: args.plazaId, paid: !plaza.paid })
-      }),
-    )
+    setPaidPlazas((current) => {
+      const key = `${args.tripId}:${args.plazaId}`
+      const next = new Set(current)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
   }
 
   function handleMarkTripPaid(tripId: string): void {
-    setTrips((current) =>
-      current.map((trip) => (trip.id === tripId ? markTripPaid(trip) : trip)),
-    )
+    setPaidTrips((current) => {
+      const next = new Set(current)
+      next.add(tripId)
+      return next
+    })
   }
 
   function handleMarkAllPaid(): void {
-    setTrips((current) =>
-      current.map((trip) => (trip.tollStatus === 'unpaid' ? markTripPaid(trip) : trip)),
-    )
+    setPaidTrips((current) => {
+      const next = new Set(current)
+      for (const trip of trips) {
+        if (trip.tollStatus === 'unpaid') next.add(trip.id)
+      }
+      return next
+    })
   }
 
   function handleShowUnpaid(): void {
@@ -143,7 +171,7 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
       </header>
 
       <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-3 py-4 lg:px-6 lg:py-6">
-        {summary.unpaidTripCount > 0 ? (
+        {trips.length === 0 ? null : summary.unpaidTripCount > 0 ? (
           <aside
             aria-live="polite"
             aria-label="Toll payment reminder"
@@ -323,7 +351,20 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
               </header>
 
               <div className="flex flex-col gap-3">
-                {trips.map((trip) => (
+                {trips.length === 0 ? (
+                  <div className="flex flex-col items-center rounded-lg border-[1.5px] border-dashed border-crisp-border p-6 text-center">
+                    <span className="flex size-12 items-center justify-center rounded-full bg-atlas-canvas text-ink-secondary">
+                      <History className="size-5" aria-hidden="true" />
+                    </span>
+                    <p className="mt-3 font-title text-title-sm text-ink-primary">
+                      No past travel yet
+                    </p>
+                    <p className="mt-1 text-body-sm text-ink-secondary">
+                      Save a trip from the planner and it will show up here.
+                    </p>
+                  </div>
+                ) : (
+                  trips.map((trip) => (
                   <PastTripCard
                     key={trip.id}
                     trip={trip}
@@ -338,7 +379,8 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
                       handleTogglePlaza({ tripId: trip.id, plazaId })
                     }
                   />
-                ))}
+                  ))
+                )}
               </div>
             </section>
           )}
