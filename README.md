@@ -107,7 +107,7 @@ flowchart LR
     OpenMeteo["Open-Meteo<br/>hourly forecast"]
     Nominatim["Nominatim<br/>place search"]
     OverpassAPI["Overpass<br/>rest stops"]
-    CartoDB["CartoDB<br/>map tiles"]
+    OSM["OpenStreetMap<br/>map tiles"]
   end
 
   subgraph AWS["AWS Amplify Gen 3, us-east-2"]
@@ -122,7 +122,7 @@ flowchart LR
   PlannerModule --> OpenMeteo
   Places --> Nominatim
   OverpassModule --> OverpassAPI
-  Leaflet --> CartoDB
+  Leaflet --> OSM
   BackendModule --> Auth
   BackendModule --> DataAPI
 ```
@@ -144,7 +144,7 @@ flowchart LR
 
 UI components live in `src/components/roadcast/`. The shadcn primitives are in `src/components/ui/`.
 
-The stack is React 19, TypeScript 6, Vite 8, Tailwind CSS 4, shadcn/ui on Base UI, Leaflet 1.9 with CartoDB Positron tiles, and Playwright for browser checks.
+The stack is React 19, TypeScript 6, Vite 8, Tailwind CSS 4, shadcn/ui on Base UI, Leaflet 1.9 with OpenStreetMap tiles, and Playwright for browser checks.
 
 ### Backend
 
@@ -158,7 +158,7 @@ The app uses no API keys and no paid services.
 - **Weather:** [Open-Meteo](https://open-meteo.com/).
 - **Geocoding:** [Nominatim](https://nominatim.org/).
 - **Rest stops:** [Overpass](https://overpass-api.de/). RoadCast retries capacity errors with backoff.
-- **Map tiles:** CartoDB Positron.
+- **Map tiles:** [OpenStreetMap](https://www.openstreetmap.org/).
 
 Every network source degrades to local data. The Charlotte to Chicago demo works offline and when a service is rate-limited. Custom routes need the network.
 
