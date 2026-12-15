@@ -20,6 +20,7 @@ interface TicketCardProps {
   readonly planning: boolean
   readonly planError: string | null
   readonly customRoute: boolean
+  readonly demoMode: boolean
   readonly tollCount: number
   readonly tollReminderEnabled: boolean
   readonly onToggleTollReminder: () => void
@@ -47,6 +48,7 @@ export function TicketCard({
   planning,
   planError,
   customRoute,
+  demoMode,
   tollCount,
   tollReminderEnabled,
   onToggleTollReminder,
@@ -87,6 +89,7 @@ export function TicketCard({
         onDestinationChange={onDestinationChange}
         onSwap={onSwap}
         onPlan={onPlan}
+        searchEnabled={!demoMode}
       />
 
       <div

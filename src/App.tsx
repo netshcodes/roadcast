@@ -112,20 +112,43 @@ const SHARED_SLUG = (() => {
   return parts[0] === 'trip' && parts[1] ? decodeURIComponent(parts[1]) : null
 })()
 
-function opensPlannerFromUrl(): boolean {
+function opensPlannerFromParams(params: URLSearchParams): boolean {
   return (
-    SEARCH_PARAMS.has('demo') ||
-    SEARCH_PARAMS.has('depart') ||
-    SEARCH_PARAMS.has('route') ||
-    SEARCH_PARAMS.has('pace') ||
-    SEARCH_PARAMS.has('fromLat')
+    params.has('depart') ||
+    params.has('route') ||
+    params.has('pace') ||
+    params.has('fromLat')
   )
+}
+
+function opensPlannerFromUrl(): boolean {
+  return opensPlannerFromParams(SEARCH_PARAMS)
+}
+
+type PathRoute = 'welcome' | 'demo' | 'dashboard' | 'map'
+
+function routeForPath(pathname: string): PathRoute {
+  const path = pathname.replace(/\/+$/, '') || '/'
+  if (path === '/demo') return 'demo'
+  if (path === '/dashboard') return 'dashboard'
+  if (path === '/map') return 'map'
+  return 'welcome'
 }
 
 function readInitialView(): AppView {
   if (SHARED_SLUG) return 'shared'
+  const route = routeForPath(window.location.pathname)
+  if (route === 'map') return 'planner'
+  if (route === 'demo' || route === 'dashboard') return 'home'
   if (SEARCH_PARAMS.has('demo')) return 'home'
   return opensPlannerFromUrl() ? 'planner' : 'welcome'
+}
+
+function initialDemoMode(): boolean {
+  const route = routeForPath(window.location.pathname)
+  if (route === 'demo') return true
+  if (route === 'dashboard') return false
+  return SEARCH_PARAMS.has('demo')
 }
 
 function readCoordinateParam(name: string): number | null {
@@ -235,7 +258,7 @@ function toBackendItem(trip: TripRow): SavedTripItem {
 function App() {
   const mapRef = useRef<LeafletMap | null>(null)
   const [view, setView] = useState<AppView>(readInitialView)
-  const [demoMode, setDemoMode] = useState(() => SEARCH_PARAMS.has('demo'))
+  const [demoMode, setDemoMode] = useState(initialDemoMode)
   const [departureMinutes, setDepartureMinutes] = useState(readInitialDeparture)
   const [tollMode, setTollMode] = useState<TollMode>(readInitialTollMode)
   const [paceHours, setPaceHours] = useState<RestPaceHours>(readInitialPace)
@@ -252,9 +275,13 @@ function App() {
     crew: DEFAULT_CREW,
     amenities: DEFAULT_AMENITIES,
   }))
-  const [origin, setOrigin] = useState<PlaceSuggestion>(SHARED_PLACES?.origin ?? DEMO_ORIGIN)
-  const [destination, setDestination] = useState<PlaceSuggestion>(
-    SHARED_PLACES?.destination ?? DEMO_DESTINATION,
+  const [origin, setOrigin] = useState<PlaceSuggestion>(() =>
+    initialDemoMode() ? DEMO_ORIGIN : (SHARED_PLACES?.origin ?? DEMO_ORIGIN),
+  )
+  const [destination, setDestination] = useState<PlaceSuggestion>(() =>
+    initialDemoMode()
+      ? DEMO_DESTINATION
+      : (SHARED_PLACES?.destination ?? DEMO_DESTINATION),
   )
   const [liveRoute, setLiveRoute] = useState<LiveRoute | null>(null)
   const [planning, setPlanning] = useState(false)
@@ -327,8 +354,16 @@ function App() {
     void getSessionUser().then((result) => {
       if (cancelled || result.error !== null || !result.data) return
       setAuthUser(result.data)
-      if (!SHARED_SLUG && !SEARCH_PARAMS.has('demo')) {
-        setView(opensPlannerFromUrl() ? 'planner' : 'home')
+      if (SHARED_SLUG) return
+      if (SEARCH_PARAMS.has('demo')) return
+      const route = routeForPath(window.location.pathname)
+      if (route === 'map' || opensPlannerFromUrl()) {
+        setView('planner')
+        return
+      }
+      setView('home')
+      if (route !== 'dashboard') {
+        window.history.replaceState(null, '', '/dashboard')
       }
     })
     return () => {
@@ -363,6 +398,42 @@ function App() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const route = routeForPath(window.location.pathname)
+      if (authUser && route !== 'dashboard' && route !== 'map') {
+        window.history.replaceState(null, '', '/dashboard')
+        setDemoMode(false)
+        setView('home')
+        return
+      }
+      if (route === 'demo') {
+        setDemoMode(true)
+        setView('home')
+        return
+      }
+      if (route === 'dashboard') {
+        setDemoMode(false)
+        setView('home')
+        return
+      }
+      if (route === 'map') {
+        setView('planner')
+        return
+      }
+      setDemoMode(false)
+      const params = new URLSearchParams(window.location.search)
+      if (params.has('demo')) {
+        setDemoMode(true)
+        setView('home')
+        return
+      }
+      setView(opensPlannerFromParams(params) ? 'planner' : 'welcome')
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [authUser])
 
   const handleSelectStop = useCallback((stopId: string) => {
     setSelectedStopId((current) => (current === stopId ? null : stopId))
@@ -440,7 +511,9 @@ function App() {
     void planTripFor(origin, destination)
   }, [destination, origin, planTripFor])
 
-  const autoPlanRef = useRef(SHARED_PLACES !== null && SHARED_SLUG === null)
+  const autoPlanRef = useRef(
+    SHARED_PLACES !== null && SHARED_SLUG === null && !initialDemoMode(),
+  )
   useEffect(() => {
     if (!autoPlanRef.current) return
     autoPlanRef.current = false
@@ -657,31 +730,32 @@ function App() {
     setSavedTripsOpen(false)
   }, [])
 
-  const handleAuthenticated = useCallback((user: AuthUser) => {
-    setAuthUser(user)
-    setView('home')
-  }, [])
+  const navigate = useCallback(
+    (path: string, next: { readonly demo: boolean; readonly view: AppView }) => {
+      window.history.pushState(null, '', path)
+      setDemoMode(next.demo)
+      setView(next.view)
+    },
+    [],
+  )
+
+  const handleAuthenticated = useCallback(
+    (user: AuthUser) => {
+      setAuthUser(user)
+      navigate('/dashboard', { demo: false, view: 'home' })
+    },
+    [navigate],
+  )
 
   const handleTryDemo = useCallback(() => {
-    const params = new URLSearchParams(window.location.search)
-    params.set('demo', '1')
-    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`)
-    setDemoMode(true)
-    setView('home')
-  }, [])
+    setOrigin(DEMO_ORIGIN)
+    setDestination(DEMO_DESTINATION)
+    navigate('/demo', { demo: true, view: 'home' })
+  }, [navigate])
 
   const handleExitDemo = useCallback(() => {
-    const params = new URLSearchParams(window.location.search)
-    params.delete('demo')
-    const query = params.toString()
-    window.history.replaceState(
-      null,
-      '',
-      `${window.location.pathname}${query ? `?${query}` : ''}`,
-    )
-    setDemoMode(false)
-    setView('welcome')
-  }, [])
+    navigate('/', { demo: false, view: 'welcome' })
+  }, [navigate])
 
   const handleReplanTrip = useCallback((trip: PastTrip) => {
     setDepartureMinutes(trip.departureMinutes)
@@ -692,9 +766,8 @@ function App() {
 
   const handleSignOut = useCallback(() => {
     if (demoMode) {
-      setDemoMode(false)
       setSavedTripsOpen(false)
-      setView('welcome')
+      navigate('/', { demo: false, view: 'welcome' })
       return
     }
     void signOut().then((result) => {
@@ -702,9 +775,9 @@ function App() {
       setAuthUser(null)
       setBackendTrips([])
       setSavedTripsOpen(false)
-      setView('welcome')
+      navigate('/', { demo: false, view: 'welcome' })
     })
-  }, [demoMode])
+  }, [demoMode, navigate])
 
   const handleZoomIn = useCallback(() => {
     mapRef.current?.zoomIn()
@@ -745,10 +818,11 @@ function App() {
       <HomeScreen
         authUser={displayUser}
         pastTrips={demoMode ? DEMO_PAST_TRIPS : pastTrips}
+        demoMode={demoMode}
         onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
           setOrigin(nextOrigin)
           setDestination(nextDestination)
-          setView('planner')
+          navigate('/map', { demo: demoMode, view: 'planner' })
           void planTripFor(nextOrigin, nextDestination)
         }}
         onReplanTrip={handleReplanTrip}
@@ -823,6 +897,7 @@ function App() {
           planning={planning}
           planError={planError}
           customRoute={liveRoute !== null}
+          demoMode={demoMode}
           tollCount={tollCount}
           tollReminderEnabled={tollReminderEnabled}
           onToggleTollReminder={() => setTollReminderEnabled((current) => !current)}
@@ -979,6 +1054,7 @@ function App() {
         onDestinationChange={handleDestinationChange}
         onSwap={handleSwapPlaces}
         onPlan={() => void handlePlanTrip()}
+        searchEnabled={!demoMode}
       />
     </main>
   )

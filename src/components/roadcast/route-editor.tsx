@@ -8,10 +8,18 @@ interface LocationFieldProps {
   readonly label: string
   readonly value: PlaceSuggestion
   readonly marker: 'origin' | 'destination'
+  readonly disabled?: boolean
   readonly onChange: (place: PlaceSuggestion) => void
 }
 
-function LocationField({ id, label, value, marker, onChange }: LocationFieldProps) {
+function LocationField({
+  id,
+  label,
+  value,
+  marker,
+  disabled,
+  onChange,
+}: LocationFieldProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<readonly PlaceSuggestion[]>([])
   const [open, setOpen] = useState(false)
@@ -64,6 +72,7 @@ function LocationField({ id, label, value, marker, onChange }: LocationFieldProp
           activeSuggestion ? `${id}-option-${highlight}` : undefined
         }
         autoComplete="off"
+        disabled={disabled}
         value={displayValue}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -86,13 +95,14 @@ function LocationField({ id, label, value, marker, onChange }: LocationFieldProp
             setDraft(null)
           }
         }}
-        className="w-full min-w-0 border-0 bg-transparent p-1 font-title text-title-sm text-ink-primary placeholder:text-ink-secondary/60 focus:outline-none"
+        className="w-full min-w-0 border-0 bg-transparent p-1 font-title text-title-sm text-ink-primary placeholder:text-ink-secondary/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
       />
       <button
         type="button"
         onClick={() => void handleSearch()}
+        disabled={disabled}
         aria-label={`Search ${label.toLowerCase()}`}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-ink-secondary transition-colors duration-120 hover:bg-atlas-canvas hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-ink-secondary transition-colors duration-120 hover:bg-atlas-canvas hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green disabled:cursor-not-allowed disabled:opacity-50"
       >
         {searching ? (
           <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -153,6 +163,7 @@ export interface RouteEditorProps {
   readonly onSwap: () => void
   readonly onPlan: () => void
   readonly planLabel?: string
+  readonly searchEnabled?: boolean
   readonly className?: string
 }
 
@@ -166,6 +177,7 @@ export function RouteEditor({
   onSwap,
   onPlan,
   planLabel = 'Plan trip',
+  searchEnabled = true,
   className,
 }: RouteEditorProps) {
   return (
@@ -177,6 +189,7 @@ export function RouteEditor({
             label="Origin city"
             value={origin}
             marker="origin"
+            disabled={!searchEnabled}
             onChange={onOriginChange}
           />
           <div className="ml-5 border-t-[1.5px] border-dashed border-crisp-border" />
@@ -185,18 +198,26 @@ export function RouteEditor({
             label="Destination city"
             value={destination}
             marker="destination"
+            disabled={!searchEnabled}
             onChange={onDestinationChange}
           />
         </div>
         <button
           type="button"
           onClick={onSwap}
+          disabled={!searchEnabled}
           aria-label="Swap origin and destination"
-          className="inline-flex size-11 items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+          className="inline-flex size-11 items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ArrowUpDown className="size-4" aria-hidden="true" />
         </button>
       </div>
+
+      {!searchEnabled && (
+        <p className="rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas p-2.5 text-body-sm text-ink-secondary">
+          Demo mode uses a preset route. Sign in to search your own origin and destination.
+        </p>
+      )}
 
       <button
         type="button"

@@ -31,6 +31,7 @@ import {
 interface HomeScreenProps {
   readonly authUser: AuthUser
   readonly pastTrips: readonly PastTrip[]
+  readonly demoMode: boolean
   readonly onPlanTrip: (args: {
     readonly origin: PlaceSuggestion
     readonly destination: PlaceSuggestion
@@ -52,6 +53,7 @@ function initialsFor(args: { readonly name: string | null; readonly email: strin
 export function HomeScreen({
   authUser,
   pastTrips,
+  demoMode,
   onPlanTrip,
   onReplanTrip,
   onSignOut,
@@ -262,6 +264,7 @@ export function HomeScreen({
                 planning={false}
                 planError={null}
                 planLabel="Plan a new trip"
+                searchEnabled={!demoMode}
                 onOriginChange={setOrigin}
                 onDestinationChange={setDestination}
                 onSwap={() => {
