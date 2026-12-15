@@ -163,11 +163,12 @@ function opensPlannerFromUrl(): boolean {
   return opensPlannerFromParams(SEARCH_PARAMS)
 }
 
-type PathRoute = 'welcome' | 'demo' | 'dashboard' | 'map'
+type PathRoute = 'welcome' | 'demo' | 'demo-map' | 'dashboard' | 'map'
 
 function routeForPath(pathname: string): PathRoute {
   const path = pathname.replace(/\/+$/, '') || '/'
   if (path === '/demo') return 'demo'
+  if (path === '/demo/map') return 'demo-map'
   if (path === '/dashboard') return 'dashboard'
   if (path === '/map') return 'map'
   return 'welcome'
@@ -176,7 +177,9 @@ function routeForPath(pathname: string): PathRoute {
 function readInitialView(): AppView {
   if (SHARED_SLUG) return 'shared'
   const route = routeForPath(window.location.pathname)
-  if (route === 'map') return 'planner'
+  if (route === 'demo-map') return 'planner'
+  // /map is not a landing page: the session decides whether it opens at all.
+  if (route === 'map') return opensPlannerFromUrl() ? 'planner' : 'welcome'
   if (route === 'demo' || route === 'dashboard') return 'home'
   if (SEARCH_PARAMS.has('demo')) return 'home'
   return opensPlannerFromUrl() ? 'planner' : 'welcome'
@@ -184,7 +187,7 @@ function readInitialView(): AppView {
 
 function initialDemoMode(): boolean {
   const route = routeForPath(window.location.pathname)
-  if (route === 'demo') return true
+  if (route === 'demo' || route === 'demo-map') return true
   if (route === 'dashboard') return false
   return SEARCH_PARAMS.has('demo')
 }
@@ -430,12 +433,18 @@ function App() {
         }
         return
       }
-      if (!result.data) return
+      if (!result.data) {
+        const route = routeForPath(window.location.pathname)
+        if (route === 'map' && !opensPlannerFromUrl()) {
+          window.history.replaceState(null, '', '/')
+        }
+        return
+      }
       setAuthUser(result.data)
       if (SHARED_SLUG) return
       if (SEARCH_PARAMS.has('demo')) return
       const route = routeForPath(window.location.pathname)
-      if (route === 'map' || opensPlannerFromUrl()) {
+      if (opensPlannerFromUrl()) {
         setView('planner')
         return
       }
@@ -484,14 +493,14 @@ function App() {
   useEffect(() => {
     const handlePopState = () => {
       const route = routeForPath(window.location.pathname)
+      if (route === 'demo' || route === 'demo-map') {
+        setDemoMode(true)
+        setView(route === 'demo-map' ? 'planner' : 'home')
+        return
+      }
       if (authUser && route !== 'dashboard' && route !== 'map') {
         window.history.replaceState(null, '', '/dashboard')
         setDemoMode(false)
-        setView('home')
-        return
-      }
-      if (route === 'demo') {
-        setDemoMode(true)
         setView('home')
         return
       }
@@ -1058,7 +1067,7 @@ function App() {
             onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
               setOrigin(nextOrigin)
               setDestination(nextDestination)
-              navigate('/map', { demo: demoMode, view: 'planner' })
+              navigate(demoMode ? '/demo/map' : '/map', { demo: demoMode, view: 'planner' })
               if (!demoMode) void planTripFor(nextOrigin, nextDestination)
             }}
             onReplanTrip={handleReplanTrip}

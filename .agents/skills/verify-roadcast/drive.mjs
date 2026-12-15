@@ -78,6 +78,32 @@ try {
   })
 
   await check({
+    name: 'demo map lives at /demo/map',
+    run: async () => {
+      await page.goto(`${baseUrl}/demo/map`, { waitUntil: 'domcontentloaded' })
+      await page
+        .getByRole('complementary', { name: 'Route plan and weather timeline' })
+        .waitFor({ timeout: 10000 })
+      return 'demo planner opened at /demo/map'
+    },
+  })
+
+  await check({
+    name: 'direct /map sends signed-out visitors home',
+    run: async () => {
+      await page.goto(`${baseUrl}/map`, { waitUntil: 'domcontentloaded' })
+      await page
+        .getByRole('heading', {
+          name: /Plan road trips around the weather|Weather on your timeline/,
+        })
+        .waitFor({ timeout: 10000 })
+      // The URL is rewritten once the session check resolves.
+      await page.waitForURL((url) => url.pathname === '/', { timeout: 10000 })
+      return 'redirected to the welcome page'
+    },
+  })
+
+  await check({
     name: 'demo planner opens from a direct link',
     run: async () => {
       await page.goto(`${baseUrl}/?depart=420&route=tolls&pace=2.5`, {
