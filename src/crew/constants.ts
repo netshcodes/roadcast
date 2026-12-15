@@ -38,12 +38,7 @@ export const VEHICLE_OPTIONS = [
   {
     key: 'ev',
     label: 'EV',
-    description: 'CCS / J1772 charging',
-  },
-  {
-    key: 'tesla',
-    label: 'Tesla',
-    description: 'Tesla / NACS charging',
+    description: 'Prioritize EV charging',
   },
 ] satisfies readonly VehicleOption[]
 

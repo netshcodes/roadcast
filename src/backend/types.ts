@@ -18,6 +18,7 @@ export interface TripRow {
   readonly departure_mins: number
   readonly avoid_tolls: boolean
   readonly stop_interval_hrs: number
+  readonly trip_date: string
   readonly toll_reminder_enabled: boolean
   readonly toll_status: TollStatus
   readonly detected_tolls: readonly DetectedToll[]
@@ -55,6 +56,7 @@ export type TripInsert = Pick<
   | 'departure_mins'
   | 'avoid_tolls'
   | 'stop_interval_hrs'
+  | 'trip_date'
   | 'toll_reminder_enabled'
   | 'toll_status'
   | 'detected_tolls'
@@ -78,6 +80,7 @@ export interface NewTrip {
   readonly departureMinutes: number
   readonly avoidTolls: boolean
   readonly stopIntervalHours: RestPaceHours
+  readonly tripDate: string
   readonly tollReminderEnabled: boolean
   readonly tollStatus: TollStatus
   readonly detectedTolls: readonly DetectedToll[]

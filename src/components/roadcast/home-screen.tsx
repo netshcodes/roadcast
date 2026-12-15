@@ -21,6 +21,7 @@ import {
   passCount,
   summarizeUnpaid,
   TOLL_PASS_OPTIONS,
+  todayIsoDate,
   tollStatusLabel,
   toggleTollPass,
   type PastTrip,
@@ -69,14 +70,17 @@ export function HomeScreen({
   const [destination, setDestination] = useState<PlaceSuggestion>(DEMO_PLACES[1])
   const [passes, setPasses] = useState<readonly string[]>(DEFAULT_TOLL_PASSES)
   const [pastTravelVisible, setPastTravelVisible] = useState(true)
+  const today = todayIsoDate()
   const [expandedTripId, setExpandedTripId] = useState<string | null>(
-    pastTrips.find((trip) => trip.tollStatus === 'unpaid')?.id ?? null,
+    pastTrips.find((trip) => trip.tollStatus === 'unpaid' && trip.tripDate < today)?.id ?? null,
   )
   const trips = pastTrips
+  const upcomingTrips = trips.filter((trip) => trip.tripDate >= today)
+  const pastTripsOnly = trips.filter((trip) => trip.tripDate < today)
   const [reminderTripId, setReminderTripId] = useState<string | null>(null)
   const [snoozedLabel, setSnoozedLabel] = useState<string | null>(null)
-  const summary = summarizeUnpaid(trips)
-  const reminderTrip = trips.find((trip) => trip.id === reminderTripId) ?? null
+  const summary = summarizeUnpaid(pastTripsOnly)
+  const reminderTrip = pastTripsOnly.find((trip) => trip.id === reminderTripId) ?? null
   const displayName = authUser.name ?? authUser.email ?? 'Traveler'
   const initials = initialsFor({ name: authUser.name, email: authUser.email })
 
@@ -135,7 +139,7 @@ export function HomeScreen({
       </header>
 
       <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-3 py-4 lg:px-6 lg:py-6">
-        {trips.length === 0 ? null : summary.unpaidTripCount > 0 ? (
+        {pastTripsOnly.length === 0 ? null : summary.unpaidTripCount > 0 ? (
           <aside
             aria-live="polite"
             aria-label="Toll payment reminder"
@@ -297,7 +301,52 @@ export function HomeScreen({
             </section>
           </div>
 
-          {pastTravelVisible && (
+          <div className="flex flex-col gap-5">
+            {upcomingTrips.length > 0 && (
+              <section
+                aria-label="Upcoming trips"
+                className="flex flex-col gap-3 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-4 lg:p-5"
+              >
+                <header className="flex items-center justify-between gap-2 border-b-[1.5px] border-dashed border-crisp-border pb-3">
+                  <div>
+                    <h2 className="font-headline text-headline-md text-ink-primary">
+                      Upcoming trips
+                    </h2>
+                    <p className="text-body-sm text-ink-secondary">Plans dated today or later</p>
+                  </div>
+                  <span className="shrink-0 font-label text-label-md tabular-nums text-ink-secondary">
+                    {upcomingTrips.length}
+                  </span>
+                </header>
+                <div className="flex flex-col gap-3">
+                  {upcomingTrips.map((trip) => (
+                    <article
+                      key={trip.id}
+                      className="flex items-start justify-between gap-3 rounded-lg border-[1.5px] border-highway-green/30 bg-highway-green-container/25 p-3.5"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="font-title text-title-md text-ink-primary">
+                          {trip.routeLabel}
+                        </h3>
+                        <p className="mt-0.5 font-label text-label-sm tabular-nums text-ink-secondary">
+                          {trip.dateLabel} · {trip.distanceMiles} miles ·{' '}
+                          {trip.tollMode === 'tolls' ? 'Tolls OK' : 'No tolls'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onReplanTrip(trip)}
+                        className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-3 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+                      >
+                        Open plan
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {pastTravelVisible && (
             <section
               id="past-travel"
               aria-label="Past travel"
@@ -311,12 +360,12 @@ export function HomeScreen({
                   </p>
                 </div>
                 <span className="shrink-0 font-label text-label-md tabular-nums text-ink-secondary">
-                  {trips.length} completed trips
+                  {pastTripsOnly.length} completed trips
                 </span>
               </header>
 
               <div className="flex flex-col gap-3">
-                {trips.length === 0 ? (
+                {pastTripsOnly.length === 0 ? (
                   <div className="flex flex-col items-center rounded-lg border-[1.5px] border-dashed border-crisp-border p-6 text-center">
                     <span className="flex size-12 items-center justify-center rounded-full bg-atlas-canvas text-ink-secondary">
                       <History className="size-5" aria-hidden="true" />
@@ -329,7 +378,7 @@ export function HomeScreen({
                     </p>
                   </div>
                 ) : (
-                  trips.map((trip) => (
+                  pastTripsOnly.map((trip) => (
                   <PastTripCard
                     key={trip.id}
                     trip={trip}
@@ -347,6 +396,7 @@ export function HomeScreen({
               </div>
             </section>
           )}
+          </div>
         </div>
       </main>
 

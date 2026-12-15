@@ -80,8 +80,11 @@ import { WelcomeScreen } from '@/components/roadcast/welcome-screen'
 import {
   DEMO_PAST_TRIPS,
   detectedTollsWithPlazaState,
+  formatTripDate,
   markTripPaid,
   setPlazaPaid,
+  shiftIsoDate,
+  todayIsoDate,
   tollPlazasFromDetected,
   tollStatusForDetected,
   tollStatusForPlazas,
@@ -218,6 +221,15 @@ function readInitialDeparture(): number {
   return Number.isFinite(value) && value > 0 ? snapDepartureMinutes(value) : DEPARTURE_DEFAULT_MINUTES
 }
 
+/** Shared links may carry a date; only today through the next 30 days are plannable. */
+function readInitialTripDate(): string {
+  const raw = SEARCH_PARAMS.get('date')
+  const today = todayIsoDate()
+  if (!raw) return today
+  const max = shiftIsoDate({ isoDate: today, days: 30 })
+  return raw >= today && raw <= max ? raw : today
+}
+
 function readInitialTollMode(): TollMode {
   return SEARCH_PARAMS.get('route') === 'no-tolls' ? 'no-tolls' : 'tolls'
 }
@@ -244,6 +256,7 @@ function toLocalItem(trip: SavedTrip): SavedTripItem {
     departureMinutes: trip.departureMinutes,
     tollMode: trip.tollMode,
     paceHours: trip.paceHours,
+    tripDate: trip.tripDate,
   }
 }
 
@@ -254,7 +267,8 @@ function toPastTrip(row: TripRow): PastTrip {
   return {
     id: row.id,
     routeLabel: `${row.origin_label} → ${row.dest_label}`,
-    dateLabel: new Date(row.created_at).toLocaleDateString(),
+    tripDate: row.trip_date,
+    dateLabel: formatTripDate(row.trip_date),
     distanceMiles: Math.round(getRouteOption(tollMode).distanceMiles),
     tollStatus: tollStatusForPlazas(plazas),
     tollPass: null,
@@ -274,6 +288,7 @@ function toBackendItem(trip: TripRow): SavedTripItem {
     departureMinutes: trip.departure_mins,
     tollMode: tollModeFromAvoidTolls(trip.avoid_tolls),
     paceHours: paceHoursFromInterval(trip.stop_interval_hrs),
+    tripDate: trip.trip_date,
   }
 }
 
@@ -282,6 +297,7 @@ function App() {
   const [view, setView] = useState<AppView>(readInitialView)
   const [demoMode, setDemoMode] = useState(initialDemoMode)
   const [departureMinutes, setDepartureMinutes] = useState(readInitialDeparture)
+  const [tripDate, setTripDate] = useState(readInitialTripDate)
   const [tollMode, setTollMode] = useState<TollMode>(readInitialTollMode)
   const [paceHours, setPaceHours] = useState<RestPaceHours>(readInitialPace)
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null)
@@ -353,7 +369,8 @@ function App() {
       trip.tollMode === plan.tollMode &&
       trip.paceHours === paceHours &&
       trip.originLabel === originLabel &&
-      trip.destinationLabel === destinationLabel,
+      trip.destinationLabel === destinationLabel &&
+      trip.tripDate === tripDate,
   )
   const activeBackendTrips = authUser ? backendTrips : NO_BACKEND_TRIPS
   const pastTrips = useMemo(
@@ -376,7 +393,8 @@ function App() {
         trip.avoid_tolls === (plan.tollMode === 'no-tolls') &&
         trip.stop_interval_hrs === paceHours &&
         trip.origin_label === originLabel &&
-        trip.dest_label === destinationLabel,
+        trip.dest_label === destinationLabel &&
+        trip.trip_date === tripDate,
     ) ?? null
   const saved = savedLocally || matchingBackendTrip !== null
 
@@ -617,6 +635,12 @@ function App() {
     setCrewPreferences((current) => selectVehicle({ preferences: current, vehicle }))
   }, [])
 
+  const handleTripDateChange = useCallback((date: string) => {
+    const today = todayIsoDate()
+    const max = shiftIsoDate({ isoDate: today, days: 30 })
+    setTripDate(date >= today && date <= max ? date : today)
+  }, [])
+
   const handleToggleTollReminder = useCallback(() => {
     const next = !tollReminderEnabled
     setTollReminderEnabled(next)
@@ -664,6 +688,7 @@ function App() {
       depart: String(plan.departureMinutes),
       route: plan.tollMode,
       pace: String(paceHours),
+      date: tripDate,
     })
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`
     try {
@@ -683,6 +708,7 @@ function App() {
     paceHours,
     plan.departureMinutes,
     plan.tollMode,
+    tripDate,
   ])
 
   const handleSave = useCallback(async () => {
@@ -693,14 +719,11 @@ function App() {
           trip.avoid_tolls === (plan.tollMode === 'no-tolls') &&
           trip.stop_interval_hrs === paceHours &&
           trip.origin_label === originLabel &&
-          trip.dest_label === destinationLabel,
+          trip.dest_label === destinationLabel &&
+          trip.trip_date === tripDate,
       )
-      if (existing) {
-        const result = await deleteBackendTrip({ tripId: existing.id })
-        if (result.error !== null) return
-        setBackendTrips((current) => current.filter((trip) => trip.id !== existing.id))
-        return
-      }
+      // One saved plan per parameter set; variants (a new date, pace, route) save separately.
+      if (existing) return
 
       const trip: NewTrip = {
         title: `${origin.name} to ${destination.name}`,
@@ -713,6 +736,7 @@ function App() {
         departureMinutes: plan.departureMinutes,
         avoidTolls: plan.tollMode === 'no-tolls',
         stopIntervalHours: paceHours,
+        tripDate,
         tollReminderEnabled,
         tollStatus: tollStatusForDetected(plan.detectedTolls),
         detectedTolls: plan.detectedTolls,
@@ -741,23 +765,24 @@ function App() {
           trip.tollMode === plan.tollMode &&
           trip.paceHours === paceHours &&
           trip.originLabel === originLabel &&
-          trip.destinationLabel === destinationLabel,
+          trip.destinationLabel === destinationLabel &&
+          trip.tripDate === tripDate,
       )
-      const next: readonly SavedTrip[] = existing
-        ? current.filter((trip) => trip.id !== existing.id)
-        : [
-            {
-              id: crypto.randomUUID(),
-              title: `${origin.name} to ${destination.name}`,
-              originLabel,
-              destinationLabel,
-              departureMinutes: plan.departureMinutes,
-              tollMode: plan.tollMode,
-              paceHours,
-              savedAt: new Date().toISOString(),
-            },
-            ...current,
-          ]
+      if (existing) return current
+      const next: readonly SavedTrip[] = [
+        {
+          id: crypto.randomUUID(),
+          title: `${origin.name} to ${destination.name}`,
+          originLabel,
+          destinationLabel,
+          departureMinutes: plan.departureMinutes,
+          tollMode: plan.tollMode,
+          paceHours,
+          tripDate,
+          savedAt: new Date().toISOString(),
+        },
+        ...current,
+      ]
       persistSavedTrips(next)
       return next
     })
@@ -774,6 +799,7 @@ function App() {
     plan.stops,
     plan.tollMode,
     tollReminderEnabled,
+    tripDate,
   ])
 
   const handleDeleteTrip = useCallback(async (item: SavedTripItem) => {
@@ -795,6 +821,7 @@ function App() {
       setDepartureMinutes(item.departureMinutes)
       setTollMode(item.tollMode)
       setPaceHours(item.paceHours)
+      setTripDate(item.tripDate)
       if (item.source === 'backend') {
         const row = backendTrips.find((trip) => trip.id === item.id)
         if (row) setTollReminderEnabled(row.toll_reminder_enabled)
@@ -886,6 +913,7 @@ function App() {
     setDepartureMinutes(trip.departureMinutes)
     setTollMode(trip.tollMode)
     setPaceHours(trip.paceHours)
+    setTripDate(trip.tripDate)
     setView('planner')
   }, [])
 
@@ -991,7 +1019,10 @@ function App() {
       </div>
 
       <ZoomControls
-        className="pointer-events-auto fixed bottom-24 right-3 z-20 lg:bottom-4 lg:right-4"
+        className={cn(
+          'pointer-events-auto fixed bottom-24 right-3 z-20 lg:right-4',
+          timelineOpen ? 'lg:hidden' : 'lg:bottom-24',
+        )}
         onZoomIn={handleZoomIn}
         onZoomOut={handleZoomOut}
         onLocate={handleLocate}
@@ -1009,6 +1040,10 @@ function App() {
         onTollModeChange={setTollMode}
         onPaceChange={setPaceHours}
         onDepartureChange={setDepartureMinutes}
+        tripDate={tripDate}
+        onTripDateChange={handleTripDateChange}
+        vehicle={crewPreferences.vehicle}
+        onVehicleChange={handleVehicleChange}
         onSave={handleSave}
         onOpenAccount={() => setSavedTripsOpen(true)}
         onOpenCrew={() => setCrewOpen(true)}
@@ -1041,6 +1076,10 @@ function App() {
           onTollModeChange={setTollMode}
           onPaceChange={setPaceHours}
           onDepartureChange={setDepartureMinutes}
+          tripDate={tripDate}
+          onTripDateChange={handleTripDateChange}
+          vehicle={crewPreferences.vehicle}
+          onVehicleChange={handleVehicleChange}
           onOpenCrew={() => setCrewOpen(true)}
         />
         <WeatherCallout
@@ -1054,7 +1093,7 @@ function App() {
       <div
         className={cn(
           'pointer-events-none fixed right-4 z-20 hidden w-[360px] flex-col lg:flex',
-          timelineOpen ? 'bottom-44 top-40' : 'top-40',
+          timelineOpen ? 'bottom-4 top-40' : 'bottom-4',
         )}
       >
         <section
@@ -1188,7 +1227,6 @@ function App() {
         stops={plan.stops}
         onCrewDelta={handleCrewDelta}
         onAmenityToggle={handleAmenityToggle}
-        onVehicleChange={handleVehicleChange}
         onReset={handleCrewReset}
       />
       <RouteDialog

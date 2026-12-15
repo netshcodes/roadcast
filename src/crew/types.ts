@@ -2,7 +2,7 @@
 export type CrewMemberKey = 'baby' | 'child' | 'dog'
 
 /** What the group is driving, which decides whether charging matters. */
-export type VehicleKey = 'gas' | 'ev' | 'tesla'
+export type VehicleKey = 'gas' | 'ev'
 
 /** Counts for each crew member type. */
 export interface CrewCounts {

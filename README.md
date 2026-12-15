@@ -17,7 +17,7 @@ Road trips are a family activity, and the hard parts are not the driving itself:
 - **Departure picker** with a typed time, a 4 AM to 4 PM slider, an hourly weather track, preset chips, and an accessible `aria-valuetext` that names the departure, arrival, and any weather ahead.
 - **Weather-aware callout** that suggests an earlier departure when it would keep you out of rain or storms, and stays quiet when no earlier option within the hour is dry.
 - **Automatic rest stops** at 2.0, 2.5, or 3.0 hour pacing, placed along the route with ETAs.
-- **Crew-aware stops**: set counts for babies, children, and dogs, choose Gas, EV, or Tesla, pick amenity priorities, and rest stops are matched and ranked for your group.
+- **Crew-aware stops**: set counts for babies, children, and dogs, choose Gas or EV, pick amenity priorities, and rest stops are matched and ranked for your group.
 - **Toll vs no-toll comparison** with duration and mileage (no prices), plus detected toll plazas on the demo route.
 - **Route planning anywhere in the US** with Nominatim place search, OSRM driving routes, and Open-Meteo hourly forecasts.
 - **Saved trips and share links**: save locally or to your account, and share a read-only trip at `/trip/:shareSlug`.

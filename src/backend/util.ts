@@ -84,6 +84,7 @@ export function isTripRow(value: unknown): value is TripRow {
     isNumber(value.departure_mins) &&
     isBoolean(value.avoid_tolls) &&
     isNumber(value.stop_interval_hrs) &&
+    isString(value.trip_date) &&
     isBoolean(value.toll_reminder_enabled) &&
     isTollStatus(value.toll_status) &&
     Array.isArray(value.detected_tolls) &&
@@ -124,6 +125,7 @@ export function toTripInsert(trip: NewTrip): TripInsert {
     departure_mins: trip.departureMinutes,
     avoid_tolls: trip.avoidTolls,
     stop_interval_hrs: trip.stopIntervalHours,
+    trip_date: trip.tripDate,
     toll_reminder_enabled: trip.tollReminderEnabled,
     toll_status: trip.tollStatus,
     detected_tolls: trip.detectedTolls,

@@ -18,6 +18,7 @@ export const DEMO_PAST_TRIPS = [
   {
     id: 'charlotte-chicago',
     routeLabel: 'Charlotte, NC → Chicago, IL',
+    tripDate: '2026-12-10',
     dateLabel: 'Dec 10, 2026',
     distanceMiles: 755,
     tollStatus: 'unpaid',
@@ -47,6 +48,7 @@ export const DEMO_PAST_TRIPS = [
   {
     id: 'mooresville-asheville',
     routeLabel: 'Mooresville, NC → Asheville, NC',
+    tripDate: '2026-11-24',
     dateLabel: 'Nov 24, 2026',
     distanceMiles: 128,
     tollStatus: 'none',
@@ -59,6 +61,7 @@ export const DEMO_PAST_TRIPS = [
   {
     id: 'chicago-minneapolis',
     routeLabel: 'Chicago, IL → Minneapolis, MN',
+    tripDate: '2026-11-02',
     dateLabel: 'Nov 2, 2026',
     distanceMiles: 408,
     tollStatus: 'paid',

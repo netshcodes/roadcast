@@ -247,19 +247,25 @@ try {
       if ((await changing.getAttribute('aria-pressed')) !== 'false') {
         throw new Error('changing station should turn off without a baby')
       }
-      await panel.getByRole('button', { name: 'Tesla', exact: true }).click()
-      const evCharging = panel.getByRole('button', { name: 'EV charging' })
-      if ((await evCharging.getAttribute('aria-pressed')) !== 'true') {
-        throw new Error('EV charging should turn on with a Tesla')
-      }
       await panel.getByText('Matched to crew').waitFor({ timeout: 3000 })
       await panel.getByRole('button', { name: 'Apply crew to route' }).click()
       await panel.waitFor({ state: 'detached', timeout: 3000 })
+
+      await itinerary.getByRole('button', { name: 'EV', exact: true }).click()
+      await page.getByRole('button', { name: /^Crew:/ }).first().click()
+      await panel.waitFor({ timeout: 3000 })
+      const evCharging = panel.getByRole('button', { name: 'EV charging' })
+      if ((await evCharging.getAttribute('aria-pressed')) !== 'true') {
+        throw new Error('EV charging should turn on with an EV')
+      }
+      await panel.getByRole('button', { name: 'Apply crew to route' }).click()
+      await panel.waitFor({ state: 'detached', timeout: 3000 })
+
       await timeline
-        .getByText(/Restrooms|Changing table|Pet area|Playground/)
+        .getByText(/Restrooms|Changing table|Pet area|Playground|EV charging/)
         .first()
         .waitFor({ timeout: 3000 })
-      return 'child added, baby removed, timeline matched'
+      return 'child added, baby removed, EV charging matched'
     },
   })
 
@@ -296,6 +302,8 @@ try {
   await check({
     name: 'map stays bounded to the route when zooming out',
     run: async () => {
+      // The zoom stack sits above the minimized route panel and hides while it is expanded.
+      await timeline.getByRole('button', { name: 'Hide' }).click()
       for (let step = 0; step < 12; step += 1) {
         await page.getByRole('button', { name: 'Zoom out map' }).click()
       }

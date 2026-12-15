@@ -1,4 +1,5 @@
 import type { RestPaceHours, TollMode } from '@/trip'
+import { todayIsoDate } from '@/travel'
 
 export interface SavedTrip {
   readonly id: string
@@ -8,6 +9,7 @@ export interface SavedTrip {
   readonly departureMinutes: number
   readonly tollMode: TollMode
   readonly paceHours: RestPaceHours
+  readonly tripDate: string
   readonly savedAt: string
 }
 
@@ -27,8 +29,19 @@ export function isSavedTrip(value: unknown): value is SavedTrip {
     typeof value.departureMinutes === 'number' &&
     (value.tollMode === 'tolls' || value.tollMode === 'no-tolls') &&
     (value.paceHours === 2 || value.paceHours === 2.5 || value.paceHours === 3) &&
+    typeof value.tripDate === 'string' &&
     typeof value.savedAt === 'string'
   )
+}
+
+/** Trips saved before the date field existed default to today. */
+function withTripDate(value: unknown): SavedTrip | null {
+  if (!isRecord(value)) return null
+  const candidate = {
+    ...value,
+    tripDate: typeof value.tripDate === 'string' ? value.tripDate : todayIsoDate(),
+  }
+  return isSavedTrip(candidate) ? candidate : null
 }
 
 export function loadSavedTrips(): readonly SavedTrip[] {
@@ -37,7 +50,9 @@ export function loadSavedTrips(): readonly SavedTrip[] {
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
-    return parsed.filter(isSavedTrip)
+    return parsed
+      .map(withTripDate)
+      .filter((trip): trip is SavedTrip => trip !== null)
   } catch {
     /* Storage is unavailable in some private modes. */
     return []

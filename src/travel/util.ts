@@ -1,6 +1,46 @@
 import type { DetectedToll } from '@/trip'
 import type { PastTrip, TollPlaza, TollStatus, TollSummary } from './types'
 
+/** Today as an ISO date (`YYYY-MM-DD`) in the traveler's own time zone. */
+export function todayIsoDate(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+/** Move an ISO date by whole days, staying in local time. */
+export function shiftIsoDate(args: {
+  readonly isoDate: string
+  readonly days: number
+}): string {
+  const [year, month, day] = args.isoDate.split('-').map(Number)
+  if (year === undefined || month === undefined || day === undefined) return args.isoDate
+  const date = new Date(year, month - 1, day + args.days)
+  const nextMonth = String(date.getMonth() + 1).padStart(2, '0')
+  const nextDay = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${nextMonth}-${nextDay}`
+}
+
+/** `Dec 10, 2026` without the UTC shift of `new Date('2026-12-10')`. */
+export function formatTripDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  if (year === undefined || month === undefined || day === undefined) return isoDate
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+/** A trip is upcoming on or after today. */
+export function isUpcomingTrip(args: {
+  readonly trip: PastTrip
+  readonly today?: string
+}): boolean {
+  return args.trip.tripDate >= (args.today ?? todayIsoDate())
+}
+
 /** Settled status for a list of toll plazas. */
 export function tollStatusForPlazas(
   plazas: readonly { readonly paid: boolean }[],

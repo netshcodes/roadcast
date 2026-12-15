@@ -15,6 +15,8 @@ export interface TollPlaza {
 export interface PastTrip {
   readonly id: string
   readonly routeLabel: string
+  /** ISO date (`YYYY-MM-DD`) the trip happens or happened. */
+  readonly tripDate: string
   readonly dateLabel: string
   readonly distanceMiles: number
   readonly tollStatus: TollStatus

@@ -23,6 +23,7 @@ export interface SavedTripItem {
   readonly departureMinutes: number
   readonly tollMode: TollMode
   readonly paceHours: RestPaceHours
+  readonly tripDate: string
 }
 
 interface SavedTripsSheetProps {

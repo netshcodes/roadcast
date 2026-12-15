@@ -118,7 +118,7 @@ export function RouteMap({
     map.setMaxBounds(padded)
     map.fitBounds(routeBounds, {
       paddingTopLeft: isDesktop ? [420, 80] : [24, 260],
-      paddingBottomRight: isDesktop ? [80, 160] : [24, 300],
+      paddingBottomRight: isDesktop ? [400, 180] : [24, 300],
     })
     map.setMinZoom(map.getZoom())
   }, [mapRef, route.path])

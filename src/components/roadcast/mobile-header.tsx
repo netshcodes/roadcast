@@ -1,7 +1,10 @@
 import { Bookmark, Route, UserRound, UsersRound, X } from 'lucide-react'
+import type { VehicleKey } from '@/crew'
 import { cn } from '@/lib/utils'
 import { DeparturePicker } from './departure-picker'
 import { PacePicker } from './pace-picker'
+import { TripDatePicker } from './trip-date-picker'
+import { VehiclePicker } from './vehicle-picker'
 import {
   formatDuration,
   type RestPaceHours,
@@ -22,6 +25,10 @@ interface MobileHeaderProps {
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onPaceChange: (hours: RestPaceHours) => void
   readonly onDepartureChange: (minutes: number) => void
+  readonly tripDate: string
+  readonly onTripDateChange: (date: string) => void
+  readonly vehicle: VehicleKey
+  readonly onVehicleChange: (vehicle: VehicleKey) => void
   readonly onSave: () => void
   readonly onOpenAccount: () => void
   readonly onOpenCrew: () => void
@@ -40,6 +47,10 @@ export function MobileHeader({
   onTollModeChange,
   onPaceChange,
   onDepartureChange,
+  tripDate,
+  onTripDateChange,
+  vehicle,
+  onVehicleChange,
   onSave,
   onOpenAccount,
   onOpenCrew,
@@ -134,7 +145,12 @@ export function MobileHeader({
           </button>
         </div>
 
-        <div className="mt-1.5">
+        <div className="mt-1.5 flex flex-col gap-1.5">
+          <TripDatePicker
+            value={tripDate}
+            onChange={onTripDateChange}
+            className="w-full justify-center"
+          />
           <DeparturePicker
             plan={plan}
             onChange={onDepartureChange}
@@ -151,6 +167,8 @@ export function MobileHeader({
           <UsersRound className="size-4 text-highway-green" aria-hidden="true" />
           Crew: {crewLabel}
         </button>
+
+        <VehiclePicker vehicle={vehicle} onChange={onVehicleChange} className="mt-1.5" />
       </div>
     </header>
   )

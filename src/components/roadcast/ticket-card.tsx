@@ -1,4 +1,5 @@
 import { Route, UsersRound } from 'lucide-react'
+import type { VehicleKey } from '@/crew'
 import { cn } from '@/lib/utils'
 import type { PlaceSuggestion } from '@/places'
 import {
@@ -11,6 +12,8 @@ import {
 import { DeparturePicker } from './departure-picker'
 import { PacePicker } from './pace-picker'
 import { RouteEditor } from './route-editor'
+import { TripDatePicker } from './trip-date-picker'
+import { VehiclePicker } from './vehicle-picker'
 
 interface TicketCardProps {
   readonly plan: TripPlan
@@ -33,6 +36,10 @@ interface TicketCardProps {
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onPaceChange: (hours: RestPaceHours) => void
   readonly onDepartureChange: (minutes: number) => void
+  readonly tripDate: string
+  readonly onTripDateChange: (date: string) => void
+  readonly vehicle: VehicleKey
+  readonly onVehicleChange: (vehicle: VehicleKey) => void
   readonly onOpenCrew: () => void
   readonly className?: string
 }
@@ -58,6 +65,10 @@ export function TicketCard({
   onTollModeChange,
   onPaceChange,
   onDepartureChange,
+  tripDate,
+  onTripDateChange,
+  vehicle,
+  onVehicleChange,
   onOpenCrew,
   className,
 }: TicketCardProps) {
@@ -184,13 +195,19 @@ export function TicketCard({
         </div>
       )}
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t-[1.5px] border-dashed border-crisp-border pt-2.5">
-        <DeparturePicker plan={plan} onChange={onDepartureChange} />
-        <PacePicker
-          paceHours={paceHours}
-          onChange={onPaceChange}
-          triggerClassName="shrink-0"
-        />
+      <div className="mt-3 flex flex-col gap-2 border-t-[1.5px] border-dashed border-crisp-border pt-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-label text-label-sm text-ink-secondary">Trip date</span>
+          <TripDatePicker value={tripDate} onChange={onTripDateChange} />
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-label text-label-sm text-ink-secondary">Departure</span>
+          <DeparturePicker plan={plan} onChange={onDepartureChange} />
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-label text-label-sm text-ink-secondary">Rest stops</span>
+          <PacePicker paceHours={paceHours} onChange={onPaceChange} />
+        </div>
       </div>
 
       <button
@@ -202,6 +219,8 @@ export function TicketCard({
         <UsersRound className="size-4 text-highway-green" aria-hidden="true" />
         Crew: {crewLabel}
       </button>
+
+      <VehiclePicker vehicle={vehicle} onChange={onVehicleChange} className="mt-2" />
     </section>
   )
 }
