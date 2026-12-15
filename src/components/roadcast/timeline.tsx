@@ -48,13 +48,17 @@ export function Timeline({
         const StopIcon = STOP_ICONS[stop.kind]
         const nearby = stop.nearbyRestStops[0]
         const leg = legMinutes({ stops, index })
-        const crewMatches =
-          nearby && prioritizedAmenities
-            ? matchedStopAmenities({
-                available: nearby.amenities,
-                amenities: prioritizedAmenities,
-              }).slice(0, 2)
-            : []
+        const crewMatches = (() => {
+          if (!nearby || !prioritizedAmenities) return []
+          const matches = matchedStopAmenities({
+            available: nearby.amenities,
+            amenities: prioritizedAmenities,
+          })
+          const ordered = prioritizedAmenities.evCharging
+            ? [...matches].sort((a, b) => Number(b === 'ev') - Number(a === 'ev'))
+            : matches
+          return ordered.slice(0, 2)
+        })()
         return (
           <button
             key={stop.id}

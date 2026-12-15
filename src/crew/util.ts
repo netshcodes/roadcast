@@ -9,7 +9,7 @@ import {
   type RestStopSeed,
   type StopAmenity,
 } from '@/trip'
-import { AMENITY_OPTIONS, MAX_CREW_PER_MEMBER } from './constants'
+import { AMENITY_OPTIONS, EV_CHARGING_WEIGHT, MAX_CREW_PER_MEMBER } from './constants'
 import type {
   CrewCounts,
   CrewMemberKey,
@@ -206,7 +206,9 @@ export function rankRestStopsForCrew(args: {
         available: candidate.amenities,
         amenities: args.amenities,
       })
-      const score = matched.length * REST_STOP_AMENITY_WEIGHT - delta
+      const evBonus =
+        args.amenities.evCharging && matched.includes('ev') ? EV_CHARGING_WEIGHT : 0
+      const score = matched.length * REST_STOP_AMENITY_WEIGHT + evBonus - delta
       if (score > bestScore) {
         bestScore = score
         best = candidate

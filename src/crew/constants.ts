@@ -10,6 +10,9 @@ import type {
 /** Upper bound for each crew stepper. */
 export const MAX_CREW_PER_MEMBER = 4
 
+/** Extra score for a stop that charges an EV, so chargers beat generic rest areas. */
+export const EV_CHARGING_WEIGHT = 60
+
 /** Demo default, matching the Stitch crew screen. */
 export const DEFAULT_CREW = {
   baby: 1,
