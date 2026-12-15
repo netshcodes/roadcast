@@ -85,7 +85,7 @@ export function RouteMap({
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-    const map = L.map(container, { zoomControl: false })
+    const map = L.map(container, { zoomControl: false, worldCopyJump: true })
     mapRef.current = map
     L.tileLayer(MAP_TILE_URL, {
       attribution: MAP_TILE_ATTRIBUTION,
@@ -162,7 +162,7 @@ export function RouteMap({
       ref={containerRef}
       className="absolute inset-0 z-0 bg-atlas-canvas"
       role="region"
-      aria-label="Interactive highway route map from Charlotte to Chicago"
+      aria-label="Interactive highway route map"
     />
   )
 }

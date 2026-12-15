@@ -311,6 +311,16 @@
   outline-offset: 2px;
 }
 
+/* Indeterminate progress bar on the planning overlay. */
+@keyframes roadcast-loading-slide {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
 /* Light, desaturated OSM tiles so the atlas canvas stays the dominant surface. */
 .roadcast-map-tiles {
   filter: grayscale(0.9) brightness(1.06) contrast(0.92);

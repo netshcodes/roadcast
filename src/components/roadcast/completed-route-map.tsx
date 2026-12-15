@@ -21,7 +21,7 @@ export function CompletedRouteMap({ markers, className }: CompletedRouteMapProps
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-    const map = L.map(container, { zoomControl: false })
+    const map = L.map(container, { zoomControl: false, worldCopyJump: true })
     L.tileLayer(MAP_TILE_URL, {
       attribution: MAP_TILE_ATTRIBUTION,
       maxZoom: 19,

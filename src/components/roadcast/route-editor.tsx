@@ -152,6 +152,7 @@ export interface RouteEditorProps {
   readonly onDestinationChange: (place: PlaceSuggestion) => void
   readonly onSwap: () => void
   readonly onPlan: () => void
+  readonly planLabel?: string
   readonly className?: string
 }
 
@@ -164,6 +165,7 @@ export function RouteEditor({
   onDestinationChange,
   onSwap,
   onPlan,
+  planLabel = 'Plan trip',
   className,
 }: RouteEditorProps) {
   return (
@@ -207,7 +209,7 @@ export function RouteEditor({
         ) : (
           <Route className="size-4" aria-hidden="true" />
         )}
-        {planning ? 'Planning trip…' : 'Plan trip'}
+        {planning ? 'Planning trip…' : planLabel}
       </button>
 
       {planError && (

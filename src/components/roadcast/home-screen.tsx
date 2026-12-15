@@ -8,14 +8,13 @@ import {
   CreditCard,
   History,
   LogOut,
-  MapPin,
-  Plus,
   Route,
 } from 'lucide-react'
 import type { AuthUser } from '@/backend'
 import { cn } from '@/lib/utils'
 import { PostTripReminder } from './post-trip-reminder'
-import { DEFAULT_DESTINATION, DEFAULT_ORIGIN } from '@/trip'
+import { RouteEditor } from './route-editor'
+import { DEMO_PLACES, type PlaceSuggestion } from '@/places'
 import {
   DEFAULT_TOLL_PASSES,
   DEMO_PAST_TRIPS,
@@ -32,7 +31,10 @@ import {
 
 interface HomeScreenProps {
   readonly authUser: AuthUser
-  readonly onPlanTrip: () => void
+  readonly onPlanTrip: (args: {
+    readonly origin: PlaceSuggestion
+    readonly destination: PlaceSuggestion
+  }) => void
   readonly onReplanTrip: (trip: PastTrip) => void
   readonly onSignOut: () => void
 }
@@ -49,6 +51,8 @@ function initialsFor(args: { readonly name: string | null; readonly email: strin
 
 export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: HomeScreenProps) {
   const [trips, setTrips] = useState<readonly PastTrip[]>(DEMO_PAST_TRIPS)
+  const [origin, setOrigin] = useState<PlaceSuggestion>(DEMO_PLACES[0])
+  const [destination, setDestination] = useState<PlaceSuggestion>(DEMO_PLACES[1])
   const [passes, setPasses] = useState<readonly string[]>(DEFAULT_TOLL_PASSES)
   const [pastTravelVisible, setPastTravelVisible] = useState(true)
   const [expandedTripId, setExpandedTripId] = useState<string | null>(
@@ -224,44 +228,20 @@ export function HomeScreen({ authUser, onPlanTrip, onReplanTrip, onSignOut }: Ho
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2 rounded-md border-[1.5px] border-crisp-border bg-atlas-canvas p-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="size-2.5 shrink-0 rounded-full bg-highway-green" aria-hidden="true" />
-                  <label htmlFor="home-origin" className="sr-only">
-                    Origin city
-                  </label>
-                  <input
-                    id="home-origin"
-                    type="text"
-                    readOnly
-                    value={`${DEFAULT_ORIGIN.name}, ${DEFAULT_ORIGIN.state}`}
-                    className="w-full border-0 bg-transparent p-1 font-title text-title-sm text-ink-primary focus:outline-none"
-                  />
-                </div>
-                <div className="ml-5 border-t-[1.5px] border-dashed border-crisp-border" />
-                <div className="flex items-center gap-2.5">
-                  <MapPin className="size-4 shrink-0 text-signal-coral" aria-hidden="true" />
-                  <label htmlFor="home-destination" className="sr-only">
-                    Destination city
-                  </label>
-                  <input
-                    id="home-destination"
-                    type="text"
-                    readOnly
-                    value={`${DEFAULT_DESTINATION.name}, ${DEFAULT_DESTINATION.state}`}
-                    className="w-full border-0 bg-transparent p-1 font-title text-title-sm text-ink-primary focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onPlanTrip}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-5 py-2.5 font-label text-label-lg text-white transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
-              >
-                <Plus className="size-4" aria-hidden="true" />
-                Plan a new trip
-              </button>
+              <RouteEditor
+                origin={origin}
+                destination={destination}
+                planning={false}
+                planError={null}
+                planLabel="Plan a new trip"
+                onOriginChange={setOrigin}
+                onDestinationChange={setDestination}
+                onSwap={() => {
+                  setOrigin(destination)
+                  setDestination(origin)
+                }}
+                onPlan={() => onPlanTrip({ origin, destination })}
+              />
             </section>
 
             <section

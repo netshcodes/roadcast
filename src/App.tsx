@@ -52,6 +52,7 @@ import { CrewPanel } from '@/components/roadcast/crew-panel'
 import { DepartureDial } from '@/components/roadcast/departure-dial'
 import { HomeScreen } from '@/components/roadcast/home-screen'
 import { MobileHeader } from '@/components/roadcast/mobile-header'
+import { PlanningOverlay } from '@/components/roadcast/planning-overlay'
 import { RouteDialog } from '@/components/roadcast/route-dialog'
 import { RouteMap } from '@/components/roadcast/route-map'
 import {
@@ -359,6 +360,7 @@ function App() {
   const planTripFor = useCallback(async (from: PlaceSuggestion, to: PlaceSuggestion) => {
     const requestId = planRequestRef.current + 1
     planRequestRef.current = requestId
+    setRouteDialogOpen(false)
     setPlanning(true)
     setPlanError(null)
     const routed = await fetchDrivingRoute({
@@ -694,7 +696,12 @@ function App() {
     return (
       <HomeScreen
         authUser={authUser}
-        onPlanTrip={() => setView('planner')}
+        onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
+          setOrigin(nextOrigin)
+          setDestination(nextDestination)
+          setView('planner')
+          void planTripFor(nextOrigin, nextDestination)
+        }}
         onReplanTrip={handleReplanTrip}
         onSignOut={handleSignOut}
       />
@@ -702,7 +709,7 @@ function App() {
   }
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-atlas-canvas">
+    <main aria-busy={planning} className="relative min-h-dvh overflow-hidden bg-atlas-canvas">
       <RouteMap
         stops={plan.stops}
         route={plan.route}
@@ -881,6 +888,8 @@ function App() {
           </>
         )}
       </div>
+
+      {planning && <PlanningOverlay />}
 
       <SavedTripsSheet
         open={savedTripsOpen}
