@@ -6,6 +6,7 @@ import {
   deleteTrip as deleteBackendTrip,
   getSessionUser,
   getSharedTrip,
+  isBackendConfigured,
   listSavedTrips,
   saveTrip as saveBackendTrip,
   signOut,
@@ -55,6 +56,7 @@ import { searchRestStops } from '@/overpass'
 import { fetchDrivingRoute } from '@/routing'
 import { ActionBar, ZoomControls } from '@/components/roadcast/action-bar'
 import { CrewPanel } from '@/components/roadcast/crew-panel'
+import { ErrorNotice } from '@/components/roadcast/error-notice'
 import { HomeScreen } from '@/components/roadcast/home-screen'
 import { MobileHeader } from '@/components/roadcast/mobile-header'
 import { PlanningOverlay } from '@/components/roadcast/planning-overlay'
@@ -308,6 +310,7 @@ function App() {
   )
   const [authUser, setAuthUser] = useState<AuthUser | null>(null)
   const [savedTripsOpen, setSavedTripsOpen] = useState(false)
+  const [appError, setAppError] = useState<string | null>(null)
   const [signInOpen, setSignInOpen] = useState(false)
   const [sheetExpanded, setSheetExpanded] = useState(false)
   const [timelineOpen, setTimelineOpen] = useState(false)
@@ -407,7 +410,15 @@ function App() {
     if (initialDemoMode()) return
     let cancelled = false
     void getSessionUser().then((result) => {
-      if (cancelled || result.error !== null || !result.data) return
+      if (cancelled) return
+      if (result.error !== null) {
+        // A build without backend credentials is expected to fail here.
+        if (isBackendConfigured()) {
+          setAppError(`Could not restore your session. ${result.error}`)
+        }
+        return
+      }
+      if (!result.data) return
       setAuthUser(result.data)
       if (SHARED_SLUG) return
       if (SEARCH_PARAMS.has('demo')) return
@@ -430,7 +441,11 @@ function App() {
     if (!authUser) return
     let cancelled = false
     void listSavedTrips().then((result) => {
-      if (cancelled || result.error !== null) return
+      if (cancelled) return
+      if (result.error !== null) {
+        setAppError(`Could not load saved trips. ${result.error}`)
+        return
+      }
       setBackendTrips(result.data)
     })
     return () => {
@@ -539,6 +554,9 @@ function App() {
     ])
     if (planRequestRef.current !== requestId) return
     setPlanning(false)
+    if (restStops.error !== null && restStops.candidates.length === 0) {
+      setAppError(`${restStops.error} Continuing without rest stops.`)
+    }
     if (forecast.forecasts.length !== points.length) {
       setPlanError(forecast.error ?? 'Could not load the weather forecast.')
       return
@@ -651,7 +669,11 @@ function App() {
       detectedTolls: matchingBackendTrip.detected_tolls,
       tollReminderEnabled: next,
     }).then((result) => {
-      if (result.error !== null) return
+      if (result.error !== null) {
+        setTollReminderEnabled(!next)
+        setAppError(`Could not update the toll reminder. ${result.error}`)
+        return
+      }
       setBackendTrips((current) =>
         current.map((trip) => (trip.id === result.data.id ? result.data : trip)),
       )
@@ -666,6 +688,7 @@ function App() {
       })
       if (result.error !== null) {
         setShareLabel('Share failed')
+        setAppError(`Could not create the share link. ${result.error}`)
         return
       }
       try {
@@ -674,6 +697,7 @@ function App() {
         window.setTimeout(() => setShareLabel('Share'), 1600)
       } catch {
         setShareLabel('Copy failed')
+        setAppError('Could not copy the share link. Check clipboard access.')
       }
       return
     }
@@ -697,6 +721,7 @@ function App() {
       window.setTimeout(() => setShareLabel('Share'), 1600)
     } catch {
       setShareLabel('Copy failed')
+      setAppError('Could not copy the share link. Check clipboard access.')
     }
   }, [
     authUser,
@@ -753,7 +778,10 @@ function App() {
           driveOffsetMins: stop.driveMinutesFromStart,
         }))
       const result = await saveBackendTrip({ trip, stops })
-      if (result.error !== null) return
+      if (result.error !== null) {
+        setAppError(`Could not save the trip. ${result.error}`)
+        return
+      }
       setBackendTrips((current) => [result.data, ...current])
       return
     }
@@ -805,7 +833,10 @@ function App() {
   const handleDeleteTrip = useCallback(async (item: SavedTripItem) => {
     if (item.source === 'backend') {
       const result = await deleteBackendTrip({ tripId: item.id })
-      if (result.error !== null) return
+      if (result.error !== null) {
+        setAppError(`Could not delete the trip. ${result.error}`)
+        return
+      }
       setBackendTrips((current) => current.filter((trip) => trip.id !== item.id))
       return
     }
@@ -846,7 +877,16 @@ function App() {
         }),
         tollReminderEnabled: row.toll_reminder_enabled,
       }).then((result) => {
-        if (result.error !== null) return
+        if (result.error !== null) {
+          // Drop the optimistic override so the saved state shows through again.
+          setTripTollOverrides((current) => {
+            const restored = new Map(current)
+            restored.delete(next.id)
+            return restored
+          })
+          setAppError(`Could not update the toll status. ${result.error}`)
+          return
+        }
         setBackendTrips((current) =>
           current.map((trip) => (trip.id === result.data.id ? result.data : trip)),
         )
@@ -924,7 +964,10 @@ function App() {
       return
     }
     void signOut().then((result) => {
-      if (result.error !== null) return
+      if (result.error !== null) {
+        setAppError(`Could not sign out. ${result.error}`)
+        return
+      }
       setAuthUser(null)
       setBackendTrips([])
       setSavedTripsOpen(false)
@@ -941,54 +984,82 @@ function App() {
   }, [])
 
   const handleLocate = useCallback(() => {
-    mapRef.current?.locate({ setView: true, maxZoom: 10, timeout: 8000 })
+    const map = mapRef.current
+    if (!map) {
+      setAppError('The map is not ready yet.')
+      return
+    }
+    if (!('geolocation' in navigator)) {
+      setAppError('This browser does not support location.')
+      return
+    }
+    map.once('locationerror', () => {
+      setAppError('Could not get your location. Check the browser permission and try again.')
+    })
+    map.locate({ setView: true, maxZoom: 10, timeout: 8000 })
   }, [])
 
   const accountLabel = displayUser
     ? (displayUser.name ?? displayUser.email ?? 'Account')
     : 'Sign in'
+  const errorNotice = appError ? (
+    <ErrorNotice message={appError} onDismiss={() => setAppError(null)} />
+  ) : null
 
   if (view === 'shared') {
     return (
-      <SharedTripScreen
-        sharedTrip={sharedTrip}
-        error={sharedError}
-        onOpenInPlanner={handleOpenSharedInPlanner}
-        onExit={() => {
-          window.history.replaceState(null, '', '/')
-          setView('welcome')
-        }}
-      />
+      <>
+        {errorNotice}
+        <SharedTripScreen
+          sharedTrip={sharedTrip}
+          error={sharedError}
+          onOpenInPlanner={handleOpenSharedInPlanner}
+          onExit={() => {
+            window.history.replaceState(null, '', '/')
+            setView('welcome')
+          }}
+        />
+      </>
     )
   }
 
   if (view === 'welcome' || (view === 'home' && !displayUser)) {
-    return <WelcomeScreen onAuthenticated={handleAuthenticated} onTryDemo={handleTryDemo} />
+    return (
+      <>
+        {errorNotice}
+        <WelcomeScreen onAuthenticated={handleAuthenticated} onTryDemo={handleTryDemo} />
+      </>
+    )
   }
 
   if (view === 'home' && displayUser) {
     return (
-      <HomeScreen
-        authUser={displayUser}
-        pastTrips={visiblePastTrips}
-        demoMode={demoMode}
-        onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
-          setOrigin(nextOrigin)
-          setDestination(nextDestination)
-          navigate('/map', { demo: demoMode, view: 'planner' })
-          if (!demoMode) void planTripFor(nextOrigin, nextDestination)
-        }}
-        onReplanTrip={handleReplanTrip}
-        onSignOut={handleSignOut}
-        onTogglePlaza={handleTogglePlaza}
-        onMarkTripPaid={handleMarkTripPaid}
-        onMarkAllPaid={handleMarkAllPaid}
-      />
+      <>
+        {errorNotice}
+        <HomeScreen
+          authUser={displayUser}
+          pastTrips={visiblePastTrips}
+          demoMode={demoMode}
+          onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
+            setOrigin(nextOrigin)
+            setDestination(nextDestination)
+            navigate('/map', { demo: demoMode, view: 'planner' })
+            if (!demoMode) void planTripFor(nextOrigin, nextDestination)
+          }}
+          onReplanTrip={handleReplanTrip}
+          onSignOut={handleSignOut}
+          onTogglePlaza={handleTogglePlaza}
+          onMarkTripPaid={handleMarkTripPaid}
+          onMarkAllPaid={handleMarkAllPaid}
+        />
+      </>
     )
   }
 
   return (
     <main aria-busy={planning} className="relative min-h-dvh overflow-hidden bg-atlas-canvas">
+      {errorNotice}
+
       <Suspense fallback={null}>
         <RouteMap
           stops={plan.stops}

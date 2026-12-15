@@ -35,6 +35,11 @@ export function getBackendClient(): ReturnType<typeof createClient> | null {
   return client
 }
 
+/** Whether this build has the backend URL and publishable key. */
+export function isBackendConfigured(): boolean {
+  return getBackendClient() !== null
+}
+
 export async function getSessionUser(): Promise<BackendResult<AuthUser | null>> {
   const backend = getBackendClient()
   if (!backend) return { data: null, error: BACKEND_NOT_CONFIGURED }
