@@ -40,6 +40,7 @@ interface MobileHeaderProps {
   readonly vehicle: VehicleKey
   readonly onVehicleChange: (vehicle: VehicleKey) => void
   readonly onSave: () => void
+  readonly onHome: () => void
   readonly onOpenAccount: () => void
   readonly onOpenCrew: () => void
   readonly onExitDemo?: () => void
@@ -62,6 +63,7 @@ export function MobileHeader({
   vehicle,
   onVehicleChange,
   onSave,
+  onHome,
   onOpenAccount,
   onOpenCrew,
   onExitDemo,
@@ -73,7 +75,7 @@ export function MobileHeader({
       <div className="pointer-events-auto rounded-md border-[1.5px] border-crisp-border bg-ticket-surface p-2.5">
         <div className="mb-2 flex items-center justify-between gap-2 border-b-[1.5px] border-dashed border-crisp-border pb-2">
           <div className="flex min-w-0 items-center gap-2">
-            <BrandMark className="size-8" />
+            <BrandMark className="size-8" onClick={onHome} />
             <button
               type="button"
               onClick={onEditRoute}

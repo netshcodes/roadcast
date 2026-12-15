@@ -951,6 +951,18 @@ function App() {
     [],
   )
 
+  const handleGoHome = useCallback(() => {
+    if (demoMode) {
+      navigate('/demo', { demo: true, view: 'home' })
+      return
+    }
+    if (authUser) {
+      navigate('/dashboard', { demo: false, view: 'home' })
+      return
+    }
+    navigate('/', { demo: false, view: 'welcome' })
+  }, [authUser, demoMode, navigate])
+
   const handleAuthenticated = useCallback(
     (user: AuthUser) => {
       setAuthUser(user)
@@ -1072,6 +1084,7 @@ function App() {
             }}
             onReplanTrip={handleReplanTrip}
             onSignOut={handleSignOut}
+            onHome={handleGoHome}
             onTogglePlaza={handleTogglePlaza}
             onMarkTripPaid={handleMarkTripPaid}
             onMarkAllPaid={handleMarkAllPaid}
@@ -1141,6 +1154,7 @@ function App() {
         vehicle={crewPreferences.vehicle}
         onVehicleChange={handleVehicleChange}
         onSave={handleSave}
+        onHome={handleGoHome}
         onOpenAccount={() => setSavedTripsOpen(true)}
         onOpenCrew={() => setCrewOpen(true)}
         onExitDemo={authUser ? undefined : handleExitDemo}
@@ -1169,6 +1183,7 @@ function App() {
           onDestinationChange={handleDestinationChange}
           onSwap={handleSwapPlaces}
           onPlan={() => void handlePlanTrip()}
+          onHome={handleGoHome}
           onTollModeChange={setTollMode}
           onPaceChange={setPaceHours}
           onDepartureChange={setDepartureMinutes}

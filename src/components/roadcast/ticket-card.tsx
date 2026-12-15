@@ -37,6 +37,7 @@ interface TicketCardProps {
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onPaceChange: (hours: RestPaceHours) => void
   readonly onDepartureChange: (minutes: number) => void
+  readonly onHome: () => void
   readonly tripDate: string
   readonly onTripDateChange: (date: string) => void
   readonly vehicle: VehicleKey
@@ -66,6 +67,7 @@ export function TicketCard({
   onTollModeChange,
   onPaceChange,
   onDepartureChange,
+  onHome,
   tripDate,
   onTripDateChange,
   vehicle,
@@ -82,7 +84,7 @@ export function TicketCard({
     >
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <BrandMark className="size-8" />
+          <BrandMark className="size-8" onClick={onHome} />
           <h1 className="font-headline text-headline-md text-ink-primary">RoadCast</h1>
         </div>
         <span className="font-label text-label-md tabular-nums text-ink-secondary">

@@ -37,6 +37,7 @@ interface HomeScreenProps {
   }) => void
   readonly onReplanTrip: (trip: PastTrip) => void
   readonly onSignOut: () => void
+  readonly onHome: () => void
   readonly onTogglePlaza: (args: {
     readonly tripId: string
     readonly plazaId: string
@@ -62,6 +63,7 @@ export function HomeScreen({
   onPlanTrip,
   onReplanTrip,
   onSignOut,
+  onHome,
   onTogglePlaza,
   onMarkTripPaid,
   onMarkAllPaid,
@@ -97,7 +99,7 @@ export function HomeScreen({
       <header className="border-b-[1.5px] border-crisp-border bg-ticket-surface">
         <div className="mx-auto flex w-full max-w-[1160px] items-center justify-between gap-3 px-3 py-3 lg:px-6">
           <div className="flex items-center gap-2.5">
-            <BrandMark className="size-9" />
+            <BrandMark className="size-9" onClick={onHome} />
             <h1 className="font-headline text-headline-md text-ink-primary">RoadCast</h1>
           </div>
 

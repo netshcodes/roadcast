@@ -89,6 +89,17 @@ try {
   })
 
   await check({
+    name: 'the brand mark returns to the home screen',
+    run: async () => {
+      await itinerary.getByRole('button', { name: 'Go to RoadCast home' }).click()
+      await page
+        .getByRole('heading', { name: 'Where are you headed next?' })
+        .waitFor({ timeout: 5000 })
+      return 'brand mark opened the demo home'
+    },
+  })
+
+  await check({
     name: 'direct /map sends signed-out visitors home',
     run: async () => {
       await page.goto(`${baseUrl}/map`, { waitUntil: 'domcontentloaded' })
