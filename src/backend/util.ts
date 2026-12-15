@@ -1,3 +1,5 @@
+import type { Coordinates, DetectedToll } from '@/trip'
+import type { TollStatus } from '@/travel'
 import { SHARE_SLUG_ALPHABET, SHARE_SLUG_LENGTH } from './constants'
 import type {
   AuthUser,
@@ -42,6 +44,31 @@ function isRestStopCategory(value: unknown): value is RestStopCategory {
   return REST_STOP_CATEGORIES.some((category) => category === value)
 }
 
+const TOLL_STATUSES = ['none', 'unpaid', 'paid'] satisfies readonly TollStatus[]
+
+function isTollStatus(value: unknown): value is TollStatus {
+  return TOLL_STATUSES.some((status) => status === value)
+}
+
+function isCoordinates(value: unknown): value is Coordinates {
+  if (!isRecord(value)) return false
+  return isNumber(value.lat) && isNumber(value.lon)
+}
+
+function isDetectedToll(value: unknown): value is DetectedToll {
+  if (!isRecord(value)) return false
+  return (
+    isString(value.id) &&
+    isString(value.roadName) &&
+    isString(value.highway) &&
+    isString(value.plazaName) &&
+    isString(value.operator) &&
+    isNullableString(value.payUrl) &&
+    isCoordinates(value.coordinates) &&
+    (value.status === 'unpaid' || value.status === 'paid')
+  )
+}
+
 export function isTripRow(value: unknown): value is TripRow {
   if (!isRecord(value)) return false
   return (
@@ -57,6 +84,10 @@ export function isTripRow(value: unknown): value is TripRow {
     isNumber(value.departure_mins) &&
     isBoolean(value.avoid_tolls) &&
     isNumber(value.stop_interval_hrs) &&
+    isBoolean(value.toll_reminder_enabled) &&
+    isTollStatus(value.toll_status) &&
+    Array.isArray(value.detected_tolls) &&
+    value.detected_tolls.every(isDetectedToll) &&
     isBoolean(value.is_public) &&
     isNullableString(value.share_slug) &&
     isString(value.created_at) &&
@@ -93,6 +124,9 @@ export function toTripInsert(trip: NewTrip): TripInsert {
     departure_mins: trip.departureMinutes,
     avoid_tolls: trip.avoidTolls,
     stop_interval_hrs: trip.stopIntervalHours,
+    toll_reminder_enabled: trip.tollReminderEnabled,
+    toll_status: trip.tollStatus,
+    detected_tolls: trip.detectedTolls,
   }
 }
 

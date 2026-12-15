@@ -18,6 +18,7 @@ import type {
   SignInArgs,
   SignUpArgs,
   TripRow,
+  TripTollUpdate,
 } from './types'
 
 export * from './types'
@@ -125,6 +126,29 @@ export async function deleteTrip(args: {
   const { error } = await backend.from(TRIPS_TABLE).delete().eq('id', args.tripId)
   if (error) return { data: null, error: error.message }
   return { data: { deleted: true }, error: null }
+}
+
+export async function updateTripTolls(
+  args: TripTollUpdate,
+): Promise<BackendResult<TripRow>> {
+  const backend = getBackendClient()
+  if (!backend) return { data: null, error: BACKEND_NOT_CONFIGURED }
+  const patch = {
+    toll_status: args.tollStatus,
+    detected_tolls: args.detectedTolls,
+    ...(args.tollReminderEnabled === undefined
+      ? {}
+      : { toll_reminder_enabled: args.tollReminderEnabled }),
+  }
+  const { data, error } = await backend
+    .from(TRIPS_TABLE)
+    .update(patch)
+    .eq('id', args.tripId)
+    .select()
+    .single()
+  if (error) return { data: null, error: error.message }
+  if (!isTripRow(data)) return { data: null, error: 'Unexpected updated trip response.' }
+  return { data, error: null }
 }
 
 export async function createShareLink(args: {

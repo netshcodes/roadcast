@@ -1,4 +1,44 @@
+import type { DetectedToll } from '@/trip'
 import type { PastTrip, TollPlaza, TollStatus, TollSummary } from './types'
+
+/** Settled status for a list of toll plazas. */
+export function tollStatusForPlazas(
+  plazas: readonly { readonly paid: boolean }[],
+): TollStatus {
+  if (plazas.length === 0) return 'none'
+  return plazas.some((plaza) => !plaza.paid) ? 'unpaid' : 'paid'
+}
+
+/** Settled status for the tolls detected on a route. */
+export function tollStatusForDetected(tolls: readonly DetectedToll[]): TollStatus {
+  return tollStatusForPlazas(tolls.map((toll) => ({ paid: toll.status === 'paid' })))
+}
+
+/** The plazas a saved trip shows in past travel, from its detected tolls. */
+export function tollPlazasFromDetected(
+  tolls: readonly DetectedToll[],
+): readonly TollPlaza[] {
+  return tolls.map((toll) => ({
+    id: toll.id,
+    name: toll.roadName,
+    highway: toll.highway,
+    passedAtLabel: `${toll.plazaName} · ${toll.operator}`,
+    payUrl: toll.payUrl,
+    paid: toll.status === 'paid',
+  }))
+}
+
+/** Carry paid state from the past-travel list back into the stored detected tolls. */
+export function detectedTollsWithPlazaState(args: {
+  readonly tolls: readonly DetectedToll[]
+  readonly plazas: readonly TollPlaza[]
+}): readonly DetectedToll[] {
+  return args.tolls.map((toll) => {
+    const plaza = args.plazas.find((item) => item.id === toll.id)
+    if (!plaza) return toll
+    return { ...toll, status: plaza.paid ? 'paid' : 'unpaid' }
+  })
+}
 
 export function unpaidCountForTrip(trip: PastTrip): number {
   return trip.plazas.filter((plaza) => !plaza.paid).length
@@ -33,9 +73,7 @@ export function tollStatusLabel(trip: PastTrip): string {
 }
 
 function withPlazas(trip: PastTrip, plazas: readonly TollPlaza[]): PastTrip {
-  const tollStatus: TollStatus =
-    plazas.length === 0 ? 'none' : plazas.some((plaza) => !plaza.paid) ? 'unpaid' : 'paid'
-  return { ...trip, plazas, tollStatus }
+  return { ...trip, plazas, tollStatus: tollStatusForPlazas(plazas) }
 }
 
 export function setPlazaPaid(args: {

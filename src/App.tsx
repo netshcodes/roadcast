@@ -8,6 +8,7 @@ import {
   listSavedTrips,
   saveTrip as saveBackendTrip,
   signOut,
+  updateTripTolls,
   type AuthUser,
   type NewTrip,
   type NewTripStop,
@@ -72,7 +73,16 @@ import { TicketCard } from '@/components/roadcast/ticket-card'
 import { Timeline } from '@/components/roadcast/timeline'
 import { WeatherCallout } from '@/components/roadcast/weather-callout'
 import { WelcomeScreen } from '@/components/roadcast/welcome-screen'
-import { DEMO_PAST_TRIPS, type PastTrip } from '@/travel'
+import {
+  DEMO_PAST_TRIPS,
+  detectedTollsWithPlazaState,
+  markTripPaid,
+  setPlazaPaid,
+  tollPlazasFromDetected,
+  tollStatusForDetected,
+  tollStatusForPlazas,
+  type PastTrip,
+} from '@/travel'
 
 const SEARCH_PARAMS = new URLSearchParams(window.location.search)
 const NO_BACKEND_TRIPS: readonly TripRow[] = []
@@ -226,20 +236,21 @@ function toLocalItem(trip: SavedTrip): SavedTripItem {
   }
 }
 
-/** A saved backend trip, shown as past travel until toll state is stored. */
+/** A saved backend trip, with its persisted toll state, shown as past travel. */
 function toPastTrip(row: TripRow): PastTrip {
   const tollMode = tollModeFromAvoidTolls(row.avoid_tolls)
+  const plazas = tollPlazasFromDetected(row.detected_tolls)
   return {
     id: row.id,
     routeLabel: `${row.origin_label} → ${row.dest_label}`,
     dateLabel: new Date(row.created_at).toLocaleDateString(),
     distanceMiles: Math.round(getRouteOption(tollMode).distanceMiles),
-    tollStatus: 'none',
+    tollStatus: tollStatusForPlazas(plazas),
     tollPass: null,
     tollMode,
     departureMinutes: row.departure_mins,
     paceHours: paceHoursFromInterval(row.stop_interval_hrs),
-    plazas: [],
+    plazas,
   }
 }
 
@@ -265,6 +276,9 @@ function App() {
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null)
   const [savedTrips, setSavedTrips] = useState<readonly SavedTrip[]>(() => loadSavedTrips())
   const [backendTrips, setBackendTrips] = useState<readonly TripRow[]>([])
+  const [tripTollOverrides, setTripTollOverrides] = useState<ReadonlyMap<string, PastTrip>>(
+    () => new Map(),
+  )
   const [authUser, setAuthUser] = useState<AuthUser | null>(null)
   const [savedTripsOpen, setSavedTripsOpen] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
@@ -330,9 +344,18 @@ function App() {
   )
   const activeBackendTrips = authUser ? backendTrips : NO_BACKEND_TRIPS
   const pastTrips = useMemo(
-    () => activeBackendTrips.map(toPastTrip),
-    [activeBackendTrips],
+    () =>
+      activeBackendTrips.map((row) => {
+        const trip = toPastTrip(row)
+        return tripTollOverrides.get(trip.id) ?? trip
+      }),
+    [activeBackendTrips, tripTollOverrides],
   )
+  const demoTrips = useMemo(
+    () => DEMO_PAST_TRIPS.map((trip) => tripTollOverrides.get(trip.id) ?? trip),
+    [tripTollOverrides],
+  )
+  const visiblePastTrips = demoMode ? demoTrips : pastTrips
   const matchingBackendTrip =
     activeBackendTrips.find(
       (trip) =>
@@ -566,6 +589,23 @@ function App() {
     setCrewPreferences({ crew, amenities: syncAmenitiesFromCrew(crew) })
   }, [])
 
+  const handleToggleTollReminder = useCallback(() => {
+    const next = !tollReminderEnabled
+    setTollReminderEnabled(next)
+    if (!authUser || !matchingBackendTrip) return
+    void updateTripTolls({
+      tripId: matchingBackendTrip.id,
+      tollStatus: matchingBackendTrip.toll_status,
+      detectedTolls: matchingBackendTrip.detected_tolls,
+      tollReminderEnabled: next,
+    }).then((result) => {
+      if (result.error !== null) return
+      setBackendTrips((current) =>
+        current.map((trip) => (trip.id === result.data.id ? result.data : trip)),
+      )
+    })
+  }, [authUser, matchingBackendTrip, tollReminderEnabled])
+
   const handleShare = useCallback(async () => {
     if (authUser && matchingBackendTrip) {
       const result = await createShareLink({
@@ -645,6 +685,9 @@ function App() {
         departureMinutes: plan.departureMinutes,
         avoidTolls: plan.tollMode === 'no-tolls',
         stopIntervalHours: paceHours,
+        tollReminderEnabled,
+        tollStatus: tollStatusForDetected(plan.detectedTolls),
+        detectedTolls: plan.detectedTolls,
       }
       const stops: readonly NewTripStop[] = plan.stops
         .filter((stop) => stop.kind === 'rest')
@@ -699,8 +742,10 @@ function App() {
     originLabel,
     paceHours,
     plan.departureMinutes,
+    plan.detectedTolls,
     plan.stops,
     plan.tollMode,
+    tollReminderEnabled,
   ])
 
   const handleDeleteTrip = useCallback(async (item: SavedTripItem) => {
@@ -717,12 +762,69 @@ function App() {
     })
   }, [])
 
-  const handleOpenTrip = useCallback((item: SavedTripItem) => {
-    setDepartureMinutes(item.departureMinutes)
-    setTollMode(item.tollMode)
-    setPaceHours(item.paceHours)
-    setSavedTripsOpen(false)
-  }, [])
+  const handleOpenTrip = useCallback(
+    (item: SavedTripItem) => {
+      setDepartureMinutes(item.departureMinutes)
+      setTollMode(item.tollMode)
+      setPaceHours(item.paceHours)
+      if (item.source === 'backend') {
+        const row = backendTrips.find((trip) => trip.id === item.id)
+        if (row) setTollReminderEnabled(row.toll_reminder_enabled)
+      }
+      setSavedTripsOpen(false)
+    },
+    [backendTrips],
+  )
+
+  const persistPastTrip = useCallback(
+    (next: PastTrip) => {
+      setTripTollOverrides((current) => new Map(current).set(next.id, next))
+      if (!authUser) return
+      const row = backendTrips.find((trip) => trip.id === next.id)
+      if (!row) return
+      void updateTripTolls({
+        tripId: next.id,
+        tollStatus: next.tollStatus,
+        detectedTolls: detectedTollsWithPlazaState({
+          tolls: row.detected_tolls,
+          plazas: next.plazas,
+        }),
+        tollReminderEnabled: row.toll_reminder_enabled,
+      }).then((result) => {
+        if (result.error !== null) return
+        setBackendTrips((current) =>
+          current.map((trip) => (trip.id === result.data.id ? result.data : trip)),
+        )
+      })
+    },
+    [authUser, backendTrips],
+  )
+
+  const handleTogglePlaza = useCallback(
+    (args: { readonly tripId: string; readonly plazaId: string }) => {
+      const trip = visiblePastTrips.find((item) => item.id === args.tripId)
+      if (!trip) return
+      const plaza = trip.plazas.find((item) => item.id === args.plazaId)
+      if (!plaza) return
+      persistPastTrip(setPlazaPaid({ trip, plazaId: plaza.id, paid: !plaza.paid }))
+    },
+    [persistPastTrip, visiblePastTrips],
+  )
+
+  const handleMarkTripPaid = useCallback(
+    (tripId: string) => {
+      const trip = visiblePastTrips.find((item) => item.id === tripId)
+      if (!trip) return
+      persistPastTrip(markTripPaid(trip))
+    },
+    [persistPastTrip, visiblePastTrips],
+  )
+
+  const handleMarkAllPaid = useCallback(() => {
+    for (const trip of visiblePastTrips) {
+      if (trip.tollStatus === 'unpaid') persistPastTrip(markTripPaid(trip))
+    }
+  }, [persistPastTrip, visiblePastTrips])
 
   const navigate = useCallback(
     (path: string, next: { readonly demo: boolean; readonly view: AppView }) => {
@@ -812,7 +914,7 @@ function App() {
     return (
       <HomeScreen
         authUser={displayUser}
-        pastTrips={demoMode ? DEMO_PAST_TRIPS : pastTrips}
+        pastTrips={visiblePastTrips}
         demoMode={demoMode}
         onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
           setOrigin(nextOrigin)
@@ -822,6 +924,9 @@ function App() {
         }}
         onReplanTrip={handleReplanTrip}
         onSignOut={handleSignOut}
+        onTogglePlaza={handleTogglePlaza}
+        onMarkTripPaid={handleMarkTripPaid}
+        onMarkAllPaid={handleMarkAllPaid}
       />
     )
   }
@@ -895,7 +1000,7 @@ function App() {
           demoMode={demoMode}
           tollCount={tollCount}
           tollReminderEnabled={tollReminderEnabled}
-          onToggleTollReminder={() => setTollReminderEnabled((current) => !current)}
+          onToggleTollReminder={handleToggleTollReminder}
           onOriginChange={handleOriginChange}
           onDestinationChange={handleDestinationChange}
           onSwap={handleSwapPlaces}

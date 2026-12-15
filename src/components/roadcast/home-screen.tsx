@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   BellRing,
   CheckCircle2,
@@ -18,9 +18,7 @@ import { DEMO_PLACES, type PlaceSuggestion } from '@/places'
 import {
   DEFAULT_TOLL_PASSES,
   describeTollPasses,
-  markTripPaid,
   passCount,
-  setPlazaPaid,
   summarizeUnpaid,
   TOLL_PASS_OPTIONS,
   tollStatusLabel,
@@ -38,6 +36,12 @@ interface HomeScreenProps {
   }) => void
   readonly onReplanTrip: (trip: PastTrip) => void
   readonly onSignOut: () => void
+  readonly onTogglePlaza: (args: {
+    readonly tripId: string
+    readonly plazaId: string
+  }) => void
+  readonly onMarkTripPaid: (tripId: string) => void
+  readonly onMarkAllPaid: () => void
 }
 
 function initialsFor(args: { readonly name: string | null; readonly email: string | null }): string {
@@ -57,9 +61,10 @@ export function HomeScreen({
   onPlanTrip,
   onReplanTrip,
   onSignOut,
+  onTogglePlaza,
+  onMarkTripPaid,
+  onMarkAllPaid,
 }: HomeScreenProps) {
-  const [paidTrips, setPaidTrips] = useState<ReadonlySet<string>>(() => new Set())
-  const [paidPlazas, setPaidPlazas] = useState<ReadonlySet<string>>(() => new Set())
   const [origin, setOrigin] = useState<PlaceSuggestion>(DEMO_PLACES[0])
   const [destination, setDestination] = useState<PlaceSuggestion>(DEMO_PLACES[1])
   const [passes, setPasses] = useState<readonly string[]>(DEFAULT_TOLL_PASSES)
@@ -67,56 +72,13 @@ export function HomeScreen({
   const [expandedTripId, setExpandedTripId] = useState<string | null>(
     pastTrips.find((trip) => trip.tollStatus === 'unpaid')?.id ?? null,
   )
-  const trips = useMemo(
-    () =>
-      pastTrips.map((trip) => {
-        let next = trip
-        for (const plaza of trip.plazas) {
-          if (!plaza.paid && paidPlazas.has(`${trip.id}:${plaza.id}`)) {
-            next = setPlazaPaid({ trip: next, plazaId: plaza.id, paid: true })
-          }
-        }
-        if (next.tollStatus === 'unpaid' && paidTrips.has(trip.id)) {
-          next = markTripPaid(next)
-        }
-        return next
-      }),
-    [paidPlazas, paidTrips, pastTrips],
-  )
+  const trips = pastTrips
   const [reminderTripId, setReminderTripId] = useState<string | null>(null)
   const [snoozedLabel, setSnoozedLabel] = useState<string | null>(null)
   const summary = summarizeUnpaid(trips)
   const reminderTrip = trips.find((trip) => trip.id === reminderTripId) ?? null
   const displayName = authUser.name ?? authUser.email ?? 'Traveler'
   const initials = initialsFor({ name: authUser.name, email: authUser.email })
-
-  function handleTogglePlaza(args: { readonly tripId: string; readonly plazaId: string }): void {
-    setPaidPlazas((current) => {
-      const key = `${args.tripId}:${args.plazaId}`
-      const next = new Set(current)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-  }
-
-  function handleMarkTripPaid(tripId: string): void {
-    setPaidTrips((current) => {
-      const next = new Set(current)
-      next.add(tripId)
-      return next
-    })
-  }
-
-  function handleMarkAllPaid(): void {
-    setPaidTrips((current) => {
-      const next = new Set(current)
-      for (const trip of trips) {
-        if (trip.tollStatus === 'unpaid') next.add(trip.id)
-      }
-      return next
-    })
-  }
 
   function handleShowUnpaid(): void {
     const firstUnpaid = trips.find((trip) => trip.tollStatus === 'unpaid')
@@ -204,7 +166,7 @@ export function HomeScreen({
               </button>
               <button
                 type="button"
-                onClick={handleMarkAllPaid}
+                onClick={onMarkAllPaid}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-4 py-2 font-label text-label-md text-white transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
               >
                 <CheckCircle2 className="size-4" aria-hidden="true" />
@@ -376,11 +338,9 @@ export function HomeScreen({
                       setExpandedTripId((current) => (current === trip.id ? null : trip.id))
                     }
                     onReplan={() => onReplanTrip(trip)}
-                    onMarkPaid={() => handleMarkTripPaid(trip.id)}
+                    onMarkPaid={() => onMarkTripPaid(trip.id)}
                     onPayToll={() => setReminderTripId(trip.id)}
-                    onTogglePlaza={(plazaId) =>
-                      handleTogglePlaza({ tripId: trip.id, plazaId })
-                    }
+                    onTogglePlaza={(plazaId) => onTogglePlaza({ tripId: trip.id, plazaId })}
                   />
                   ))
                 )}
@@ -393,8 +353,8 @@ export function HomeScreen({
       <PostTripReminder
         trip={reminderTrip}
         onClose={() => setReminderTripId(null)}
-        onTogglePlaza={handleTogglePlaza}
-        onMarkAllPaid={handleMarkTripPaid}
+        onTogglePlaza={onTogglePlaza}
+        onMarkAllPaid={onMarkTripPaid}
         onSnooze={setSnoozedLabel}
       />
     </div>

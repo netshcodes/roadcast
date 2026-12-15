@@ -1,4 +1,5 @@
-import type { RestPaceHours } from '@/trip'
+import type { DetectedToll, RestPaceHours } from '@/trip'
+import type { TollStatus } from '@/travel'
 
 /** Amenity category stored on a pinned stop. */
 export type RestStopCategory = 'coffee' | 'fuel' | 'food' | 'ev' | 'rest'
@@ -17,6 +18,9 @@ export interface TripRow {
   readonly departure_mins: number
   readonly avoid_tolls: boolean
   readonly stop_interval_hrs: number
+  readonly toll_reminder_enabled: boolean
+  readonly toll_status: TollStatus
+  readonly detected_tolls: readonly DetectedToll[]
   readonly is_public: boolean
   readonly share_slug: string | null
   readonly created_at: string
@@ -51,6 +55,9 @@ export type TripInsert = Pick<
   | 'departure_mins'
   | 'avoid_tolls'
   | 'stop_interval_hrs'
+  | 'toll_reminder_enabled'
+  | 'toll_status'
+  | 'detected_tolls'
 >
 
 /** Columns the app writes for a pinned stop. */
@@ -71,6 +78,17 @@ export interface NewTrip {
   readonly departureMinutes: number
   readonly avoidTolls: boolean
   readonly stopIntervalHours: RestPaceHours
+  readonly tollReminderEnabled: boolean
+  readonly tollStatus: TollStatus
+  readonly detectedTolls: readonly DetectedToll[]
+}
+
+/** Toll state the app writes back to a saved trip. */
+export interface TripTollUpdate {
+  readonly tripId: string
+  readonly tollStatus: TollStatus
+  readonly detectedTolls: readonly DetectedToll[]
+  readonly tollReminderEnabled?: boolean
 }
 
 /** A pinned stop the user is about to save. */
