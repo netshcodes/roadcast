@@ -5,6 +5,7 @@ import {
   Play,
   UserRound,
   X,
+  Zap,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -13,9 +14,11 @@ import {
   amenityLabel,
   describeCrew,
   matchRestStops,
+  VEHICLE_OPTIONS,
   type CrewMemberKey,
   type CrewPreferences,
   type StopAmenityKey,
+  type VehicleKey,
 } from '@/crew'
 import type { TripStop } from '@/trip'
 import {
@@ -36,6 +39,7 @@ const AMENITY_ICONS = {
   changingStation: Baby,
   petArea: Dog,
   playground: Play,
+  evCharging: Zap,
 } satisfies Record<StopAmenityKey, typeof Baby>
 
 interface CrewPanelProps {
@@ -45,6 +49,7 @@ interface CrewPanelProps {
   readonly stops: readonly TripStop[]
   readonly onCrewDelta: (args: { readonly key: CrewMemberKey; readonly delta: number }) => void
   readonly onAmenityToggle: (key: StopAmenityKey) => void
+  readonly onVehicleChange: (vehicle: VehicleKey) => void
   readonly onReset: () => void
 }
 
@@ -68,6 +73,7 @@ export function CrewPanel({
   stops,
   onCrewDelta,
   onAmenityToggle,
+  onVehicleChange,
   onReset,
 }: CrewPanelProps) {
   const summary = describeCrew(preferences.crew)
@@ -161,6 +167,38 @@ export function CrewPanel({
                 )
               })}
             </div>
+          </section>
+
+          <section
+            aria-label="Vehicle"
+            className="border-t-[1.5px] border-dashed border-crisp-border pt-3"
+          >
+            <h2 className="mb-2 font-title text-title-sm text-ink-primary">Vehicle</h2>
+            <div role="group" aria-label="Vehicle type" className="grid grid-cols-3 gap-1.5">
+              {VEHICLE_OPTIONS.map((option) => {
+                const active = preferences.vehicle === option.key
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => onVehicleChange(option.key)}
+                    aria-pressed={active}
+                    className={cn(
+                      'inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border-[1.5px] px-2 font-label text-label-md transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+                      active
+                        ? 'border-highway-green bg-highway-green-container text-on-highway-green-container'
+                        : 'border-crisp-border bg-atlas-canvas text-ink-primary hover:bg-surface-container',
+                    )}
+                  >
+                    {option.key !== 'gas' && <Zap className="size-3.5" aria-hidden="true" />}
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-1.5 font-label text-label-sm text-ink-secondary">
+              {VEHICLE_OPTIONS.find((option) => option.key === preferences.vehicle)?.description}
+            </p>
           </section>
 
           <section aria-label="Stop amenities to prioritize" className="border-t-[1.5px] border-dashed border-crisp-border pt-3">

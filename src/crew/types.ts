@@ -1,6 +1,9 @@
 /** Travelers and pets that change which rest-stop amenities matter. */
 export type CrewMemberKey = 'baby' | 'child' | 'dog'
 
+/** What the group is driving, which decides whether charging matters. */
+export type VehicleKey = 'gas' | 'ev' | 'tesla'
+
 /** Counts for each crew member type. */
 export interface CrewCounts {
   readonly baby: number
@@ -14,6 +17,7 @@ export type StopAmenityKey =
   | 'changingStation'
   | 'petArea'
   | 'playground'
+  | 'evCharging'
 
 /** Which amenities are currently prioritized. */
 export interface StopAmenities {
@@ -21,12 +25,21 @@ export interface StopAmenities {
   readonly changingStation: boolean
   readonly petArea: boolean
   readonly playground: boolean
+  readonly evCharging: boolean
 }
 
-/** Crew counts plus their amenity priorities. */
+/** Crew counts, amenity priorities, and the vehicle they are riding in. */
 export interface CrewPreferences {
   readonly crew: CrewCounts
   readonly amenities: StopAmenities
+  readonly vehicle: VehicleKey
+}
+
+/** Display data for one vehicle choice. */
+export interface VehicleOption {
+  readonly key: VehicleKey
+  readonly label: string
+  readonly description: string
 }
 
 /** Display data for one crew stepper. */

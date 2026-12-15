@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Map as LeafletMap } from 'leaflet'
+import { ChevronDown } from 'lucide-react'
 import {
   createShareLink,
   deleteTrip as deleteBackendTrip,
@@ -19,13 +20,16 @@ import {
   adjustCrewCount,
   DEFAULT_AMENITIES,
   DEFAULT_CREW,
+  DEFAULT_VEHICLE,
   describeCrew,
   rankRestStopsForCrew,
+  selectVehicle,
   syncAmenitiesFromCrew,
   toggleAmenity,
   type CrewMemberKey,
   type CrewPreferences,
   type StopAmenityKey,
+  type VehicleKey,
 } from '@/crew'
 import {
   buildTripPlan,
@@ -51,7 +55,6 @@ import { searchRestStops } from '@/overpass'
 import { fetchDrivingRoute } from '@/routing'
 import { ActionBar, ZoomControls } from '@/components/roadcast/action-bar'
 import { CrewPanel } from '@/components/roadcast/crew-panel'
-import { DepartureDial } from '@/components/roadcast/departure-dial'
 import { HomeScreen } from '@/components/roadcast/home-screen'
 import { MobileHeader } from '@/components/roadcast/mobile-header'
 import { PlanningOverlay } from '@/components/roadcast/planning-overlay'
@@ -68,7 +71,8 @@ import {
 } from '@/components/roadcast/saved-trips-sheet'
 import { SharedTripScreen } from '@/components/roadcast/shared-trip-screen'
 import { SignInDialog } from '@/components/roadcast/sign-in-dialog'
-import { StopDetailCard } from '@/components/roadcast/stop-detail-card'
+import { StopDetailDialog } from '@/components/roadcast/stop-detail-dialog'
+import { cn } from '@/lib/utils'
 import { TicketCard } from '@/components/roadcast/ticket-card'
 import { Timeline } from '@/components/roadcast/timeline'
 import { WeatherCallout } from '@/components/roadcast/weather-callout'
@@ -290,11 +294,13 @@ function App() {
   const [savedTripsOpen, setSavedTripsOpen] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
   const [sheetExpanded, setSheetExpanded] = useState(false)
+  const [timelineOpen, setTimelineOpen] = useState(false)
   const [shareLabel, setShareLabel] = useState('Share')
   const [crewOpen, setCrewOpen] = useState(false)
   const [crewPreferences, setCrewPreferences] = useState<CrewPreferences>(() => ({
     crew: DEFAULT_CREW,
     amenities: DEFAULT_AMENITIES,
+    vehicle: DEFAULT_VEHICLE,
   }))
   const [origin, setOrigin] = useState<PlaceSuggestion>(() =>
     initialDemoMode() ? DEMO_ORIGIN : (SHARED_PLACES?.origin ?? DEMO_ORIGIN),
@@ -578,7 +584,14 @@ function App() {
           key: args.key,
           delta: args.delta,
         })
-        return { crew, amenities: syncAmenitiesFromCrew(crew) }
+        return {
+          ...current,
+          crew,
+          amenities: {
+            ...syncAmenitiesFromCrew(crew),
+            evCharging: current.amenities.evCharging,
+          },
+        }
       })
     },
     [],
@@ -593,7 +606,15 @@ function App() {
 
   const handleCrewReset = useCallback(() => {
     const crew = { baby: 0, child: 0, dog: 0 }
-    setCrewPreferences({ crew, amenities: syncAmenitiesFromCrew(crew) })
+    setCrewPreferences({
+      crew,
+      amenities: syncAmenitiesFromCrew(crew),
+      vehicle: DEFAULT_VEHICLE,
+    })
+  }, [])
+
+  const handleVehicleChange = useCallback((vehicle: VehicleKey) => {
+    setCrewPreferences((current) => selectVehicle({ preferences: current, vehicle }))
   }, [])
 
   const handleToggleTollReminder = useCallback(() => {
@@ -945,6 +966,7 @@ function App() {
           stops={plan.stops}
           route={plan.route}
           tollMode={plan.tollMode}
+          customRoute={liveRoute !== null}
           selectedStopId={selectedStopId}
           onSelectStop={handleSelectStop}
           mapRef={mapRef}
@@ -966,13 +988,14 @@ function App() {
           onOpenCrew={() => setCrewOpen(true)}
           onExitDemo={authUser ? undefined : handleExitDemo}
         />
-        <ZoomControls
-          className="pointer-events-auto"
-          onZoomIn={handleZoomIn}
-          onZoomOut={handleZoomOut}
-          onLocate={handleLocate}
-        />
       </div>
+
+      <ZoomControls
+        className="pointer-events-auto fixed bottom-24 right-3 z-20 lg:bottom-4 lg:right-4"
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        onLocate={handleLocate}
+      />
 
       <MobileHeader
         plan={plan}
@@ -985,6 +1008,7 @@ function App() {
         onEditRoute={() => setRouteDialogOpen(true)}
         onTollModeChange={setTollMode}
         onPaceChange={setPaceHours}
+        onDepartureChange={setDepartureMinutes}
         onSave={handleSave}
         onOpenAccount={() => setSavedTripsOpen(true)}
         onOpenCrew={() => setCrewOpen(true)}
@@ -1016,6 +1040,7 @@ function App() {
           onPlan={() => void handlePlanTrip()}
           onTollModeChange={setTollMode}
           onPaceChange={setPaceHours}
+          onDepartureChange={setDepartureMinutes}
           onOpenCrew={() => setCrewOpen(true)}
         />
         <WeatherCallout
@@ -1024,41 +1049,56 @@ function App() {
           wetStop={wetStop}
           onShift={setDepartureMinutes}
         />
-        <StopDetailCard
-          stop={selectedStop}
-          departureMinutes={plan.departureMinutes}
-          onClose={() => setSelectedStopId(null)}
-          className="pointer-events-auto max-h-[34vh]"
-        />
       </aside>
 
-      <div className="pointer-events-none fixed bottom-44 right-4 top-40 z-20 hidden w-[360px] flex-col lg:flex">
+      <div
+        className={cn(
+          'pointer-events-none fixed right-4 z-20 hidden w-[360px] flex-col lg:flex',
+          timelineOpen ? 'bottom-44 top-40' : 'top-40',
+        )}
+      >
         <section
           aria-label="Route timeline and automatic rest stops"
-          className="pointer-events-auto flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface"
+          className={cn(
+            'pointer-events-auto flex flex-col overflow-hidden rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface',
+            timelineOpen && 'min-h-0 flex-1',
+          )}
         >
-          <header className="flex items-center justify-between border-b-[1.5px] border-dashed border-crisp-border px-4 py-3">
-            <h2 className="font-title text-title-md text-ink-primary">Route & rest stops</h2>
-            <span className="font-label text-label-md tabular-nums text-ink-secondary">
-              {plan.stops.length} stops
-            </span>
+          <header className="flex items-center justify-between gap-2 border-b-[1.5px] border-dashed border-crisp-border px-4 py-3">
+            <div className="min-w-0">
+              <h2 className="font-title text-title-md text-ink-primary">Route & rest stops</h2>
+              <p className="font-label text-label-sm tabular-nums text-ink-secondary">
+                {plan.stops.length} stops · {Math.round(plan.route.distanceMiles)} mi
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTimelineOpen((open) => !open)}
+              aria-expanded={timelineOpen}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              {timelineOpen ? 'Hide' : 'Details'}
+              <ChevronDown
+                className={cn(
+                  'size-4 transition-transform duration-120',
+                  timelineOpen && 'rotate-180',
+                )}
+                aria-hidden="true"
+              />
+            </button>
           </header>
-          <div className="rc-scroll flex-1 overflow-y-auto p-3">
-            <Timeline
-              stops={plan.stops}
-              selectedStopId={selectedStopId}
-              onSelectStop={handleSelectStop}
-              prioritizedAmenities={crewPreferences.amenities}
-            />
-          </div>
+          {timelineOpen && (
+            <div className="rc-scroll flex-1 overflow-y-auto p-3">
+              <Timeline
+                stops={plan.stops}
+                selectedStopId={selectedStopId}
+                onSelectStop={handleSelectStop}
+                prioritizedAmenities={crewPreferences.amenities}
+              />
+            </div>
+          )}
         </section>
       </div>
-
-      <DepartureDial
-        plan={plan}
-        onChange={setDepartureMinutes}
-        className="fixed bottom-4 left-[420px] right-4 z-20 mx-auto hidden max-w-[600px] lg:block"
-      />
 
       <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col lg:hidden">
         {sheetExpanded ? (
@@ -1083,11 +1123,6 @@ function App() {
                 wetStop={wetStop}
                 onShift={setDepartureMinutes}
               />
-              <StopDetailCard
-                stop={selectedStop}
-                departureMinutes={plan.departureMinutes}
-                onClose={() => setSelectedStopId(null)}
-              />
               <Timeline
                 stops={plan.stops}
                 selectedStopId={selectedStopId}
@@ -1097,35 +1132,36 @@ function App() {
             </div>
           </section>
         ) : (
-          <>
-            <div className="px-3 pb-2">
-              <DepartureDial plan={plan} onChange={setDepartureMinutes} />
-            </div>
-            <button
-              type="button"
-              onClick={() => setSheetExpanded(true)}
-              aria-expanded={false}
-              className="w-full rounded-t-xl border-[1.5px] border-b-0 border-crisp-border bg-ticket-surface px-3 pb-4 pt-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-highway-green"
-            >
-              <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-ink-secondary/40" aria-hidden="true" />
-              <span className="flex items-center justify-center gap-1.5 font-label text-label-md tabular-nums text-ink-primary">
-                <span
-                  className={
-                    plan.callout || wetStop
-                      ? 'size-2 rounded-full bg-storm-crimson'
-                      : 'size-2 rounded-full bg-highway-green'
-                  }
-                  aria-hidden="true"
-                />
-                {plan.stops.length} stops · {plan.callout || wetStop ? 'Rain on route' : 'Clear skies'} ·
-                Swipe up for timeline
-              </span>
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => setSheetExpanded(true)}
+            aria-expanded={false}
+            className="w-full rounded-t-xl border-[1.5px] border-b-0 border-crisp-border bg-ticket-surface px-3 pb-4 pt-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-highway-green"
+          >
+            <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-ink-secondary/40" aria-hidden="true" />
+            <span className="flex items-center justify-center gap-1.5 font-label text-label-md tabular-nums text-ink-primary">
+              <span
+                className={
+                  plan.callout || wetStop
+                    ? 'size-2 rounded-full bg-storm-crimson'
+                    : 'size-2 rounded-full bg-highway-green'
+                }
+                aria-hidden="true"
+              />
+              {plan.stops.length} stops · {plan.callout || wetStop ? 'Rain on route' : 'Clear skies'} ·
+              Swipe up for timeline
+            </span>
+          </button>
         )}
       </div>
 
       {planning && <PlanningOverlay />}
+
+      <StopDetailDialog
+        stop={selectedStop}
+        departureMinutes={plan.departureMinutes}
+        onClose={() => setSelectedStopId(null)}
+      />
 
       <SavedTripsSheet
         open={savedTripsOpen}
@@ -1152,6 +1188,7 @@ function App() {
         stops={plan.stops}
         onCrewDelta={handleCrewDelta}
         onAmenityToggle={handleAmenityToggle}
+        onVehicleChange={handleVehicleChange}
         onReset={handleCrewReset}
       />
       <RouteDialog

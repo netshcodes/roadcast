@@ -13,10 +13,12 @@ import { AMENITY_OPTIONS, MAX_CREW_PER_MEMBER } from './constants'
 import type {
   CrewCounts,
   CrewMemberKey,
+  CrewPreferences,
   CrewSummary,
   MatchedRestStop,
   StopAmenities,
   StopAmenityKey,
+  VehicleKey,
 } from './types'
 
 export function clampCrewCount(value: number): number {
@@ -45,6 +47,22 @@ export function syncAmenitiesFromCrew(crew: CrewCounts): StopAmenities {
     changingStation: crew.baby > 0,
     petArea: crew.dog > 0,
     playground: crew.child > 0,
+    evCharging: false,
+  }
+}
+
+/** Choose the vehicle and keep the charging priority in step with it. */
+export function selectVehicle(args: {
+  readonly preferences: CrewPreferences
+  readonly vehicle: VehicleKey
+}): CrewPreferences {
+  return {
+    ...args.preferences,
+    vehicle: args.vehicle,
+    amenities: {
+      ...args.preferences.amenities,
+      evCharging: args.vehicle !== 'gas',
+    },
   }
 }
 
@@ -61,6 +79,8 @@ export function toggleAmenity(args: {
       return { ...args.amenities, petArea: !args.amenities.petArea }
     case 'playground':
       return { ...args.amenities, playground: !args.amenities.playground }
+    case 'evCharging':
+      return { ...args.amenities, evCharging: !args.amenities.evCharging }
   }
 }
 
@@ -107,6 +127,8 @@ export function crewAmenityForStopAmenity(amenity: StopAmenity): StopAmenityKey 
       return 'petArea'
     case 'playground':
       return 'playground'
+    case 'ev':
+      return 'evCharging'
     default:
       return null
   }

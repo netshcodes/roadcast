@@ -8,6 +8,7 @@ import {
   type TollMode,
   type TripPlan,
 } from '@/trip'
+import { DeparturePicker } from './departure-picker'
 import { PacePicker } from './pace-picker'
 import { RouteEditor } from './route-editor'
 
@@ -31,6 +32,7 @@ interface TicketCardProps {
   readonly onPlan: () => void
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onPaceChange: (hours: RestPaceHours) => void
+  readonly onDepartureChange: (minutes: number) => void
   readonly onOpenCrew: () => void
   readonly className?: string
 }
@@ -55,6 +57,7 @@ export function TicketCard({
   onPlan,
   onTollModeChange,
   onPaceChange,
+  onDepartureChange,
   onOpenCrew,
   className,
 }: TicketCardProps) {
@@ -182,9 +185,7 @@ export function TicketCard({
       )}
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t-[1.5px] border-dashed border-crisp-border pt-2.5">
-        <p className="text-balance font-label text-label-md tabular-nums text-ink-secondary">
-          Depart {plan.departureLabel} · Arrive {plan.arrivalLabel}
-        </p>
+        <DeparturePicker plan={plan} onChange={onDepartureChange} />
         <PacePicker
           paceHours={paceHours}
           onChange={onPaceChange}

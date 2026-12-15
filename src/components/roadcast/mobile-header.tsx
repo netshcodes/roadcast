@@ -1,5 +1,6 @@
 import { Bookmark, Route, UserRound, UsersRound, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { DeparturePicker } from './departure-picker'
 import { PacePicker } from './pace-picker'
 import {
   formatDuration,
@@ -20,6 +21,7 @@ interface MobileHeaderProps {
   readonly onEditRoute: () => void
   readonly onTollModeChange: (mode: TollMode) => void
   readonly onPaceChange: (hours: RestPaceHours) => void
+  readonly onDepartureChange: (minutes: number) => void
   readonly onSave: () => void
   readonly onOpenAccount: () => void
   readonly onOpenCrew: () => void
@@ -37,6 +39,7 @@ export function MobileHeader({
   onEditRoute,
   onTollModeChange,
   onPaceChange,
+  onDepartureChange,
   onSave,
   onOpenAccount,
   onOpenCrew,
@@ -129,6 +132,14 @@ export function MobileHeader({
             />
             {saved ? 'Saved' : 'Save'}
           </button>
+        </div>
+
+        <div className="mt-1.5">
+          <DeparturePicker
+            plan={plan}
+            onChange={onDepartureChange}
+            className="w-full justify-center"
+          />
         </div>
 
         <button

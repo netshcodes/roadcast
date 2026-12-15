@@ -3,9 +3,7 @@ import * as L from 'leaflet'
 import {
   isWetCondition,
   NO_TOLL_ROUTE,
-  ROUTE_PATH,
   TOLL_ROUTE,
-  US_MAP_BOUNDS,
   WEATHER_CONDITION_LABELS,
   type Coordinates,
   type RouteOption,
@@ -18,6 +16,7 @@ interface RouteMapProps {
   readonly stops: readonly TripStop[]
   readonly route: RouteOption
   readonly tollMode: TollMode
+  readonly customRoute: boolean
   readonly selectedStopId: string | null
   readonly onSelectStop: (stopId: string) => void
   readonly mapRef: RefObject<L.Map | null>
@@ -58,6 +57,7 @@ export function RouteMap({
   stops,
   route,
   tollMode,
+  customRoute,
   selectedStopId,
   onSelectStop,
   mapRef,
@@ -80,20 +80,15 @@ export function RouteMap({
       map.panTo(target)
       return
     }
-    map.flyTo(target, Math.max(map.getZoom(), 8), { duration: 0.8 })
+    map.flyTo(target, map.getZoom(), { duration: 0.8 })
   }, [mapRef, selectedStopId, stops])
 
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-    const usBounds = L.latLngBounds(
-      [US_MAP_BOUNDS.southWest.lat, US_MAP_BOUNDS.southWest.lon],
-      [US_MAP_BOUNDS.northEast.lat, US_MAP_BOUNDS.northEast.lon],
-    )
     const map = L.map(container, {
       zoomControl: false,
       worldCopyJump: true,
-      maxBounds: usBounds,
       maxBoundsViscosity: 1,
     })
     mapRef.current = map
@@ -102,13 +97,6 @@ export function RouteMap({
       maxZoom: 19,
       className: 'roadcast-map-tiles',
     }).addTo(map)
-
-    const isDesktop = window.matchMedia('(min-width: 1024px)').matches
-    map.fitBounds(L.latLngBounds(toLatLngs(ROUTE_PATH)), {
-      paddingTopLeft: isDesktop ? [420, 80] : [24, 260],
-      paddingBottomRight: isDesktop ? [80, 160] : [24, 300],
-    })
-    map.setMinZoom(map.getBoundsZoom(usBounds))
 
     const handleResize = () => map.invalidateSize()
     window.addEventListener('resize', handleResize)
@@ -119,21 +107,40 @@ export function RouteMap({
     }
   }, [mapRef])
 
+  // Keep the viewport on the active route: zooming out past it is blocked, zooming in is free.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const routeBounds = L.latLngBounds(toLatLngs(route.path))
+    const padded = routeBounds.pad(0.12)
+    const isDesktop = window.matchMedia('(min-width: 1024px)').matches
+    map.setMinZoom(0)
+    map.setMaxBounds(padded)
+    map.fitBounds(routeBounds, {
+      paddingTopLeft: isDesktop ? [420, 80] : [24, 260],
+      paddingBottomRight: isDesktop ? [80, 160] : [24, 300],
+    })
+    map.setMinZoom(map.getZoom())
+  }, [mapRef, route.path])
+
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
     const layers = L.layerGroup().addTo(map)
-    const alternateRoute = tollMode === 'tolls' ? NO_TOLL_ROUTE : TOLL_ROUTE
-    const noTollsActive = tollMode === 'no-tolls'
+    // The alternate line belongs to the demo corridor; a live route has no cached alternate.
+    if (!customRoute) {
+      const alternateRoute = tollMode === 'tolls' ? NO_TOLL_ROUTE : TOLL_ROUTE
+      const noTollsActive = tollMode === 'no-tolls'
 
-    L.polyline(toLatLngs(alternateRoute.path), {
-      color: noTollsActive ? '#0B6E4F' : '#4B5563',
-      weight: noTollsActive ? 5.5 : 3.5,
-      dashArray: noTollsActive ? undefined : '7 6',
-      opacity: 0.9,
-      lineCap: 'round',
-      lineJoin: 'round',
-    }).addTo(layers)
+      L.polyline(toLatLngs(alternateRoute.path), {
+        color: noTollsActive ? '#0B6E4F' : '#4B5563',
+        weight: noTollsActive ? 5.5 : 3.5,
+        dashArray: noTollsActive ? undefined : '7 6',
+        opacity: 0.9,
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).addTo(layers)
+    }
 
     L.polyline(toLatLngs(route.path), {
       color: '#FFFFFF',
@@ -166,7 +173,7 @@ export function RouteMap({
     return () => {
       layers.remove()
     }
-  }, [mapRef, onSelectStop, route, selectedStopId, stops, tollMode])
+  }, [customRoute, mapRef, onSelectStop, route, selectedStopId, stops, tollMode])
 
   return (
     <div

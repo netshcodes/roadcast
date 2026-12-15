@@ -3,6 +3,8 @@ import type {
   CrewCounts,
   CrewMemberOption,
   StopAmenities,
+  VehicleKey,
+  VehicleOption,
 } from './types'
 
 /** Upper bound for each crew stepper. */
@@ -21,7 +23,29 @@ export const DEFAULT_AMENITIES = {
   changingStation: true,
   petArea: true,
   playground: false,
+  evCharging: false,
 } satisfies StopAmenities
+
+/** Vehicle the crew rides in by default. */
+export const DEFAULT_VEHICLE = 'gas' satisfies VehicleKey
+
+export const VEHICLE_OPTIONS = [
+  {
+    key: 'gas',
+    label: 'Gas',
+    description: 'Fuel stops and rest areas',
+  },
+  {
+    key: 'ev',
+    label: 'EV',
+    description: 'CCS / J1772 charging',
+  },
+  {
+    key: 'tesla',
+    label: 'Tesla',
+    description: 'Tesla / NACS charging',
+  },
+] satisfies readonly VehicleOption[]
 
 export const CREW_MEMBER_OPTIONS = [
   {
@@ -61,5 +85,10 @@ export const AMENITY_OPTIONS = [
     key: 'playground',
     label: 'Play & stretch area',
     shortLabel: 'Play area',
+  },
+  {
+    key: 'evCharging',
+    label: 'EV charging',
+    shortLabel: 'EV charger',
   },
 ] satisfies readonly AmenityOption[]

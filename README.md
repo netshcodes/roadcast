@@ -14,16 +14,16 @@ Road trips are a family activity, and the hard parts are not the driving itself:
 
 ## Features
 
-- **Departure dial** from 4 AM to 4 PM with preset chips, an hourly weather track, and an accessible `aria-valuetext` that names the departure, arrival, and any weather ahead.
+- **Departure picker** with a typed time, a 4 AM to 4 PM slider, an hourly weather track, preset chips, and an accessible `aria-valuetext` that names the departure, arrival, and any weather ahead.
 - **Weather-aware callout** that suggests an earlier departure when it would keep you out of rain or storms, and stays quiet when no earlier option within the hour is dry.
 - **Automatic rest stops** at 2.0, 2.5, or 3.0 hour pacing, placed along the route with ETAs.
-- **Crew-aware stops**: set counts for babies, children, and dogs, pick amenity priorities, and rest stops are matched and ranked for your group.
+- **Crew-aware stops**: set counts for babies, children, and dogs, choose Gas, EV, or Tesla, pick amenity priorities, and rest stops are matched and ranked for your group.
 - **Toll vs no-toll comparison** with duration and mileage (no prices), plus detected toll plazas on the demo route.
 - **Route planning anywhere in the US** with Nominatim place search, OSRM driving routes, and Open-Meteo hourly forecasts.
 - **Saved trips and share links**: save locally or to your account, and share a read-only trip at `/trip/:shareSlug`.
 - **Past travel and toll reminders**: replan an old trip, review toll plazas, mark them paid, or snooze.
 - **Demo mode** that behaves like a signed-in account without touching the backend, so the whole planner works offline.
-- **Map-first responsive UI** with a floating desktop itinerary panel and a mobile bottom sheet.
+- **Map-first responsive UI** with a floating desktop itinerary panel, a collapsible route and rest-stop list, stop details in a modal, and a mobile bottom sheet.
 
 ## Stack
 
@@ -80,7 +80,7 @@ Query parameters restore a shared plan (`from`, `to`, `fromLat`, `fromLon`, `toL
 | Module | Responsibility |
 | --- | --- |
 | `src/trip` | Route presets and geometry, toll modes, ETAs, weather windows, rest pacing, the weather callout |
-| `src/crew` | Crew counts, amenity priorities, rest-stop matching and ranking |
+| `src/crew` | Crew counts, vehicle and charging priorities, rest-stop matching and ranking |
 | `src/travel` | Past-trip and toll-plaza models, toll passes, formatting |
 | `src/places` | Nominatim location search and a US time-zone heuristic |
 | `src/routing` | OSRM driving routes with a cached demo fallback |

@@ -124,6 +124,8 @@ try {
   await check({
     name: 'default 7:00 AM plan announces rain near Indianapolis',
     run: async () => {
+      await itinerary.getByRole('button', { name: /^Depart 7:00 AM/ }).click()
+      await slider.waitFor({ timeout: 3000 })
       const value = await slider.inputValue()
       if (value !== '420') throw new Error(`expected slider 420, got ${value}`)
       const valueText = await slider.getAttribute('aria-valuetext')
@@ -131,6 +133,7 @@ try {
       if (!valueText.includes('light rain near Indianapolis')) {
         throw new Error(`value text: ${valueText}`)
       }
+      await page.keyboard.press('Escape')
       const callout = itinerary.getByText(/Leave 1 hour earlier to skip light rain/)
       await callout.waitFor({ timeout: 3000 })
       return valueText
@@ -153,10 +156,14 @@ try {
     name: 'shift action moves the dial to 6:00 AM and clears the rain',
     run: async () => {
       await itinerary.getByRole('button', { name: 'Shift to 6:00 AM' }).click()
+      const departure = itinerary.getByRole('button', { name: /^Depart 6:00 AM/ })
+      await departure.waitFor({ timeout: 3000 })
+      await departure.click()
       const value = await slider.inputValue()
       if (value !== '360') throw new Error(`expected slider 360, got ${value}`)
       const valueText = await slider.getAttribute('aria-valuetext')
       if (!valueText?.includes('Depart 6:00 AM')) throw new Error(`value text: ${valueText}`)
+      await page.keyboard.press('Escape')
       await itinerary.getByText('Clear skies across every stop on your route').waitFor({
         timeout: 3000,
       })
@@ -167,10 +174,12 @@ try {
   await check({
     name: 'wet plan without an earlier dry option warns instead of claiming clear skies',
     run: async () => {
+      await itinerary.getByRole('button', { name: /^Depart 6:00 AM/ }).click()
       await slider.focus()
       for (let step = 0; step < 8; step += 1) await slider.press('ArrowRight')
       const value = await slider.inputValue()
       if (value !== '480') throw new Error(`expected slider 480, got ${value}`)
+      await page.keyboard.press('Escape')
       const warning = itinerary.getByText(/No earlier departure within the hour avoids it/)
       await warning.waitFor({ timeout: 3000 })
       const clear = itinerary.getByText('Clear skies across every stop on your route')
@@ -180,8 +189,21 @@ try {
   })
 
   await check({
+    name: 'departure time can be typed',
+    run: async () => {
+      await itinerary.getByRole('button', { name: /^Depart / }).click()
+      const timeInput = page.locator('input[type="time"]')
+      await timeInput.fill('09:30')
+      await page.keyboard.press('Escape')
+      await itinerary.getByRole('button', { name: /^Depart 9:30 AM/ }).waitFor({ timeout: 3000 })
+      return 'typed 9:30 AM'
+    },
+  })
+
+  await check({
     name: 'timeline stop opens the stop detail card',
     run: async () => {
+      await timeline.getByRole('button', { name: 'Details' }).click()
       await timeline.getByRole('button', { name: /Indianapolis/ }).click()
       const card = page.getByRole('article', { name: 'Stop detail for Indianapolis' })
       await card.waitFor({ timeout: 3000 })
@@ -225,6 +247,11 @@ try {
       if ((await changing.getAttribute('aria-pressed')) !== 'false') {
         throw new Error('changing station should turn off without a baby')
       }
+      await panel.getByRole('button', { name: 'Tesla', exact: true }).click()
+      const evCharging = panel.getByRole('button', { name: 'EV charging' })
+      if ((await evCharging.getAttribute('aria-pressed')) !== 'true') {
+        throw new Error('EV charging should turn on with a Tesla')
+      }
       await panel.getByText('Matched to crew').waitFor({ timeout: 3000 })
       await panel.getByRole('button', { name: 'Apply crew to route' }).click()
       await panel.waitFor({ state: 'detached', timeout: 3000 })
@@ -267,7 +294,7 @@ try {
   })
 
   await check({
-    name: 'map stays bounded to the US when zooming out',
+    name: 'map stays bounded to the route when zooming out',
     run: async () => {
       for (let step = 0; step < 12; step += 1) {
         await page.getByRole('button', { name: 'Zoom out map' }).click()
