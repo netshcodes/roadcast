@@ -143,7 +143,7 @@ export function HomeScreen({
           <aside
             aria-live="polite"
             aria-label="Toll payment reminder"
-            className="flex flex-wrap items-center justify-between gap-4 rounded-lg border-[1.5px] border-rest-marigold bg-rest-marigold-container p-4"
+            className="flex flex-col gap-4 rounded-lg border-[1.5px] border-rest-marigold bg-rest-marigold-container p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-rest-marigold/40 bg-ticket-surface text-on-rest-marigold-container">
@@ -159,11 +159,11 @@ export function HomeScreen({
                 </p>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
               <button
                 type="button"
                 onClick={handleShowUnpaid}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-rest-marigold/50 bg-ticket-surface px-4 py-2 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-rest-marigold/50 bg-ticket-surface px-4 py-2 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
               >
                 <CreditCard className="size-4 text-highway-green" aria-hidden="true" />
                 Pay toll
@@ -171,7 +171,7 @@ export function HomeScreen({
               <button
                 type="button"
                 onClick={onMarkAllPaid}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-4 py-2 font-label text-label-md text-white transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-4 py-2 font-label text-label-md text-white transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
               >
                 <CheckCircle2 className="size-4" aria-hidden="true" />
                 Update status: Mark paid
@@ -245,7 +245,7 @@ export function HomeScreen({
               aria-label="My toll passes"
               className="flex flex-col gap-3 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-4 lg:p-5"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="font-title text-title-md text-ink-primary">My toll passes</h2>
                   <p className="text-body-sm text-ink-secondary">
@@ -260,7 +260,7 @@ export function HomeScreen({
               <div
                 role="group"
                 aria-label="Select your toll passes"
-                className="grid grid-cols-3 gap-1.5 lg:grid-cols-2 lg:gap-2"
+                className="grid grid-cols-2 gap-1.5 lg:gap-2"
               >
                 {TOLL_PASS_OPTIONS.map((option) => {
                   const active = passes.includes(option.id)
@@ -445,7 +445,7 @@ function PastTripCard({
           : 'border-crisp-border bg-atlas-canvas',
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-title text-title-md text-ink-primary">{trip.routeLabel}</h3>
@@ -464,7 +464,7 @@ function PastTripCard({
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex w-full items-center gap-1.5 sm:w-auto sm:shrink-0">
           {trip.plazas.length > 0 && (
             <button
               type="button"
@@ -485,7 +485,7 @@ function PastTripCard({
           <button
             type="button"
             onClick={onReplan}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-3 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-3 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green sm:flex-none"
           >
             Re-plan trip
           </button>
@@ -518,7 +518,7 @@ function PastTripCard({
           {trip.plazas.map((plaza) => (
             <li
               key={plaza.id}
-              className="flex items-center justify-between gap-2 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-2.5"
+              className="flex flex-col gap-2 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface p-2.5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
                 <p className="truncate font-title text-title-sm text-ink-primary">
@@ -529,13 +529,13 @@ function PastTripCard({
                   {plaza.passedAtLabel}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
                 {plaza.payUrl && (
                   <a
                     href={plaza.payUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-2.5 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-2.5 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green sm:flex-none"
                   >
                     <ExternalLink className="size-3.5" aria-hidden="true" />
                     Pay online
@@ -546,7 +546,7 @@ function PastTripCard({
                   onClick={() => onTogglePlaza(plaza.id)}
                   aria-pressed={plaza.paid}
                   className={cn(
-                    'inline-flex min-h-[44px] items-center justify-center rounded-lg border-[1.5px] px-3 font-label text-label-sm transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+                    'inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border-[1.5px] px-3 font-label text-label-sm transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green sm:flex-none',
                     plaza.paid
                       ? 'border-highway-green bg-highway-green text-white'
                       : 'border-highway-green bg-highway-green-container text-on-highway-green-container',

@@ -59,7 +59,7 @@ export function PostTripReminder({
         showCloseButton={false}
         className="max-h-[88dvh] overflow-y-auto border-[1.5px] border-crisp-border bg-ticket-surface p-0 sm:max-w-2xl"
       >
-        <header className="relative flex items-start justify-between gap-3 border-b-[1.5px] border-dashed border-crisp-border p-5">
+        <header className="relative flex flex-col gap-2 border-b-[1.5px] border-dashed border-crisp-border p-5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
           <div className="min-w-0">
             <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-highway-green-container px-2.5 py-0.5 font-label text-label-sm text-on-highway-green-container">
               <Flag className="size-3.5" aria-hidden="true" />
@@ -73,7 +73,7 @@ export function PostTripReminder({
               passed
             </DialogDescription>
           </div>
-          <div className="shrink-0 pr-8 text-right">
+          <div className="shrink-0 pr-8 text-left sm:text-right">
             <span className="block font-label text-label-sm text-ink-secondary">
               {trip.plazas.length} toll plazas
             </span>
@@ -126,13 +126,13 @@ export function PostTripReminder({
                     {plaza.passedAtLabel}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
                   {plaza.payUrl && (
                     <a
                       href={plaza.payUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-2.5 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface px-2.5 font-label text-label-sm text-ink-primary transition-colors duration-120 hover:bg-atlas-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green sm:flex-none"
                     >
                       <ExternalLink className="size-3.5" aria-hidden="true" />
                       Pay online
@@ -143,7 +143,7 @@ export function PostTripReminder({
                     onClick={() => onTogglePlaza({ tripId: trip.id, plazaId: plaza.id })}
                     aria-pressed={plaza.paid}
                     className={cn(
-                      'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] px-3.5 font-label text-label-md transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+                      'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border-[1.5px] px-3.5 font-label text-label-md transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green sm:flex-none',
                       plaza.paid
                         ? 'border-highway-green bg-highway-green text-white'
                         : 'border-highway-green bg-highway-green-container text-on-highway-green-container',
