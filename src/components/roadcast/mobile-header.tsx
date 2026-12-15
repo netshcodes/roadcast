@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   Bookmark,
   ChevronDown,
-  Route,
   SlidersHorizontal,
   UserRound,
   UsersRound,
@@ -11,6 +10,7 @@ import {
 import type { VehicleKey } from '@/crew'
 import { cn } from '@/lib/utils'
 import { formatTripDate } from '@/travel'
+import { BrandMark } from './brand-mark'
 import { DeparturePicker } from './departure-picker'
 import { PacePicker } from './pace-picker'
 import { TripDatePicker } from './trip-date-picker'
@@ -73,9 +73,7 @@ export function MobileHeader({
       <div className="pointer-events-auto rounded-md border-[1.5px] border-crisp-border bg-ticket-surface p-2.5">
         <div className="mb-2 flex items-center justify-between gap-2 border-b-[1.5px] border-dashed border-crisp-border pb-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-highway-green text-white">
-              <Route className="size-4" aria-hidden="true" />
-            </span>
+            <BrandMark className="size-8" />
             <button
               type="button"
               onClick={onEditRoute}

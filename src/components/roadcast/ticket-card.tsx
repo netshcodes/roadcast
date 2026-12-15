@@ -1,4 +1,4 @@
-import { Route, UsersRound } from 'lucide-react'
+import { UsersRound } from 'lucide-react'
 import type { VehicleKey } from '@/crew'
 import { cn } from '@/lib/utils'
 import type { PlaceSuggestion } from '@/places'
@@ -9,6 +9,7 @@ import {
   type TollMode,
   type TripPlan,
 } from '@/trip'
+import { BrandMark } from './brand-mark'
 import { DeparturePicker } from './departure-picker'
 import { PacePicker } from './pace-picker'
 import { RouteEditor } from './route-editor'
@@ -81,9 +82,7 @@ export function TicketCard({
     >
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-sm bg-highway-green text-white">
-            <Route className="size-4" aria-hidden="true" />
-          </span>
+          <BrandMark className="size-8" />
           <h1 className="font-headline text-headline-md text-ink-primary">RoadCast</h1>
         </div>
         <span className="font-label text-label-md tabular-nums text-ink-secondary">

@@ -5,7 +5,6 @@ import {
   Fuel,
   LoaderCircle,
   MapPin,
-  Route,
   Trees,
   TriangleAlert,
   UtensilsCrossed,
@@ -16,6 +15,7 @@ import { timeZoneForCoordinates } from '@/places'
 import { formatLocalClock, formatLocalEta } from '@/planner'
 import { formatDuration } from '@/trip'
 import { cn } from '@/lib/utils'
+import { BrandMark } from './brand-mark'
 
 const CATEGORY_ICONS = {
   coffee: Coffee,
@@ -88,9 +88,7 @@ export function SharedTripScreen({
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 items-center justify-center rounded-lg bg-highway-green text-white">
-              <Route className="size-4" aria-hidden="true" />
-            </span>
+            <BrandMark className="size-9" />
             <div>
               <p className="font-headline text-headline-md text-ink-primary">RoadCast</p>
               <p className="font-label text-label-sm text-ink-secondary">Shared trip</p>

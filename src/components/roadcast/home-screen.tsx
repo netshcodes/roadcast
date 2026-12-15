@@ -8,10 +8,10 @@ import {
   CreditCard,
   History,
   LogOut,
-  Route,
 } from 'lucide-react'
 import type { AuthUser } from '@/backend'
 import { cn } from '@/lib/utils'
+import { BrandMark } from './brand-mark'
 import { PostTripReminder } from './post-trip-reminder'
 import { RouteEditor } from './route-editor'
 import { DEMO_PLACES, type PlaceSuggestion } from '@/places'
@@ -97,9 +97,7 @@ export function HomeScreen({
       <header className="border-b-[1.5px] border-crisp-border bg-ticket-surface">
         <div className="mx-auto flex w-full max-w-[1160px] items-center justify-between gap-3 px-3 py-3 lg:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 items-center justify-center rounded-lg bg-highway-green text-white">
-              <Route className="size-4" aria-hidden="true" />
-            </span>
+            <BrandMark className="size-9" />
             <h1 className="font-headline text-headline-md text-ink-primary">RoadCast</h1>
           </div>
 

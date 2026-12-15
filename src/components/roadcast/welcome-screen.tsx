@@ -1,6 +1,7 @@
-import { Baby, CloudSun, Coins, Play, Route } from 'lucide-react'
+import { Baby, CloudSun, Coins, Play } from 'lucide-react'
 import type { AuthUser } from '@/backend'
 import { AuthForm } from './auth-form'
+import { BrandMark } from './brand-mark'
 
 const FEATURES = [
   {
@@ -80,9 +81,7 @@ export function WelcomeScreen({ onAuthenticated, onTryDemo }: WelcomeScreenProps
       <div className="relative z-10 grid w-full max-w-[980px] grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_410px] lg:gap-10">
         <section aria-label="About RoadCast" className="flex flex-col gap-4 lg:gap-6">
           <header className="flex items-center gap-3">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-highway-green text-white lg:size-11">
-              <Route className="size-4 lg:size-5" aria-hidden="true" />
-            </span>
+            <BrandMark className="size-9 lg:size-11" />
             <div>
               <h1 className="font-headline text-headline-md text-ink-primary lg:text-headline-lg">
                 RoadCast
