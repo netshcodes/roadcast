@@ -107,6 +107,8 @@ try {
     name: 'map renders one pin button per itinerary stop',
     run: async () => {
       const pins = map.getByRole('button')
+      // The map is lazy-loaded, so wait for the first pin before counting.
+      await pins.first().waitFor({ timeout: 10000 })
       const count = await pins.count()
       if (count < 2) throw new Error(`expected at least 2 pin buttons, got ${count}`)
       const labels = await pins.evaluateAll((buttons) =>

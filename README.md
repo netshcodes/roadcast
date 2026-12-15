@@ -133,6 +133,6 @@ If a dev server is already running, Vite's command lock prevents a second one. D
 ## Known limits
 
 - Toll comparison is available on the demo route. Custom routes disable the toggle.
-- Toll reminder state (mark paid, snooze) is session-local until toll columns are persisted to the backend.
+- Toll detection uses the known plazas on the Charlotte → Chicago corridor; Overpass detection is not wired yet.
+- Paid plaza state persists for signed-in trips, but snooze state is session-local.
 - Time zones use a longitude heuristic across the four continental US zones.
-- The production bundle is about 630 kB and triggers Vite's chunk-size warning.

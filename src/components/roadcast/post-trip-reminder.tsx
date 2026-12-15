@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { CheckCircle2, ExternalLink, Flag, ReceiptText, X } from 'lucide-react'
 import {
   Dialog,
@@ -8,7 +8,14 @@ import {
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { unpaidCountForTrip, type PastTrip } from '@/travel'
-import { CompletedRouteMap, type CompletedRouteMarker } from './completed-route-map'
+import type { CompletedRouteMarker } from './completed-route-map'
+
+/** The completed-trip map pulls in Leaflet, so load it only when the reminder opens. */
+const CompletedRouteMap = lazy(() =>
+  import('./completed-route-map').then((module) => ({
+    default: module.CompletedRouteMap,
+  })),
+)
 
 const SNOOZE_OPTIONS = ['Tonight 8 PM', 'Tomorrow 9 AM', 'In 3 days'] as const
 
@@ -85,7 +92,13 @@ export function PostTripReminder({
         </header>
 
         <div className="flex flex-col gap-4 p-5">
-          <CompletedRouteMap markers={markers} />
+          <Suspense
+            fallback={
+              <div className="h-48 w-full rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas" />
+            }
+          >
+            <CompletedRouteMap markers={markers} />
+          </Suspense>
 
           <div className="flex items-start gap-2.5 rounded-lg border-[1.5px] border-rest-marigold/35 bg-rest-marigold-container/70 p-3">
             <ReceiptText

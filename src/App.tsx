@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Map as LeafletMap } from 'leaflet'
 import {
   createShareLink,
@@ -56,7 +56,7 @@ import { HomeScreen } from '@/components/roadcast/home-screen'
 import { MobileHeader } from '@/components/roadcast/mobile-header'
 import { PlanningOverlay } from '@/components/roadcast/planning-overlay'
 import { RouteDialog } from '@/components/roadcast/route-dialog'
-import { RouteMap } from '@/components/roadcast/route-map'
+
 import {
   loadSavedTrips,
   persistSavedTrips,
@@ -83,6 +83,13 @@ import {
   tollStatusForPlazas,
   type PastTrip,
 } from '@/travel'
+
+/** Leaflet only loads when a map actually renders. */
+const RouteMap = lazy(() =>
+  import('@/components/roadcast/route-map').then((module) => ({
+    default: module.RouteMap,
+  })),
+)
 
 const SEARCH_PARAMS = new URLSearchParams(window.location.search)
 const NO_BACKEND_TRIPS: readonly TripRow[] = []
@@ -933,14 +940,16 @@ function App() {
 
   return (
     <main aria-busy={planning} className="relative min-h-dvh overflow-hidden bg-atlas-canvas">
-      <RouteMap
-        stops={plan.stops}
-        route={plan.route}
-        tollMode={plan.tollMode}
-        selectedStopId={selectedStopId}
-        onSelectStop={handleSelectStop}
-        mapRef={mapRef}
-      />
+      <Suspense fallback={null}>
+        <RouteMap
+          stops={plan.stops}
+          route={plan.route}
+          tollMode={plan.tollMode}
+          selectedStopId={selectedStopId}
+          onSelectStop={handleSelectStop}
+          mapRef={mapRef}
+        />
+      </Suspense>
 
       <div className="pointer-events-none fixed right-4 top-4 z-20 hidden flex-col items-end gap-2.5 lg:flex">
         <ActionBar

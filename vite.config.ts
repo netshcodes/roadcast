@@ -20,4 +20,39 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'leaflet-vendor',
+              test: /node_modules[\\/]leaflet[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'amplify-vendor',
+              test: /node_modules[\\/]@aws-amplifygen3[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'ui-vendor',
+              test: /node_modules[\\/](@base-ui|lucide-react|class-variance-authority|tailwind-merge|clsx)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor',
+              test: /node_modules[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
 });
