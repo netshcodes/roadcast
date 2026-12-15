@@ -64,12 +64,48 @@ export interface CorridorAnchor {
 /** Amenities a rest stop can offer. */
 export type RestStopService = 'fuel' | 'food' | 'coffee' | 'restroom' | 'ev'
 
+/**
+ * Everything a stop can offer, including the crew-relevant tags that
+ * OpenStreetMap records (changing tables, pet areas, playgrounds).
+ */
+export type StopAmenity =
+  | 'fuel'
+  | 'ev'
+  | 'food'
+  | 'coffee'
+  | 'restroom'
+  | 'changing_table'
+  | 'pet_area'
+  | 'playground'
+  | 'picnic'
+
+/** Where a rest-stop candidate came from. */
+export type RestStopSource = 'overpass' | 'fallback'
+
 /** A rest stop located along the corridor. */
 export interface RestStopSeed {
   readonly id: string
   readonly name: string
   readonly atMile: number
   readonly services: readonly RestStopService[]
+  readonly amenities: readonly StopAmenity[]
+}
+
+/** A rest stop the route search found, pinned to a mile marker. */
+export interface RestStopCandidate {
+  readonly id: string
+  readonly name: string
+  readonly coordinates: Coordinates
+  readonly atMile: number
+  readonly amenities: readonly StopAmenity[]
+  readonly source: RestStopSource
+}
+
+/** A candidate chosen for one pacing slot. */
+export interface PlannedRestStop {
+  readonly candidate: RestStopCandidate
+  readonly targetMinutes: number
+  readonly matchedAmenities: readonly StopAmenity[]
 }
 
 /** Where a stop sits in the itinerary. */

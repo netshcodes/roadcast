@@ -11,7 +11,7 @@ import {
   type TollMode,
   type TripStop,
 } from '@/trip'
-import { escapeHtml, MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from './helpers'
+import { escapeHtml, MAP_TILE_ATTRIBUTION, MAP_TILE_URL, prefersReducedMotion } from './helpers'
 
 interface RouteMapProps {
   readonly stops: readonly TripStop[]
@@ -62,6 +62,25 @@ export function RouteMap({
   mapRef,
 }: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const lastFocusedStopRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !selectedStopId) {
+      lastFocusedStopRef.current = null
+      return
+    }
+    if (lastFocusedStopRef.current === selectedStopId) return
+    const stop = stops.find((item) => item.id === selectedStopId)
+    if (!stop) return
+    lastFocusedStopRef.current = selectedStopId
+    const target: L.LatLngExpression = [stop.coordinates.lat, stop.coordinates.lon]
+    if (prefersReducedMotion()) {
+      map.panTo(target)
+      return
+    }
+    map.flyTo(target, Math.max(map.getZoom(), 8), { duration: 0.8 })
+  }, [mapRef, selectedStopId, stops])
 
   useEffect(() => {
     const container = containerRef.current

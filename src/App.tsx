@@ -19,6 +19,7 @@ import {
   DEFAULT_AMENITIES,
   DEFAULT_CREW,
   describeCrew,
+  rankRestStopsForCrew,
   syncAmenitiesFromCrew,
   toggleAmenity,
   type CrewMemberKey,
@@ -43,6 +44,7 @@ import {
   forecastPointsFor,
   type LiveRoute,
 } from '@/planner'
+import { searchRestStops } from '@/overpass'
 import { fetchDrivingRoute } from '@/routing'
 import { ActionBar, ZoomControls } from '@/components/roadcast/action-bar'
 import { CrewPanel } from '@/components/roadcast/crew-panel'
@@ -233,13 +235,23 @@ function App() {
   const [sharedError, setSharedError] = useState<string | null>(null)
   const planRequestRef = useRef(0)
 
-  const plan = useMemo(
-    () =>
-      liveRoute
-        ? buildLivePlan({ liveRoute, departureMinutes, paceHours, tollMode })
-        : buildTripPlan({ departureMinutes, tollMode, paceHours }),
-    [departureMinutes, liveRoute, paceHours, tollMode],
-  )
+  const plan = useMemo(() => {
+    if (!liveRoute) return buildTripPlan({ departureMinutes, tollMode, paceHours })
+    const restStops = rankRestStopsForCrew({
+      candidates: liveRoute.restStops,
+      amenities: crewPreferences.amenities,
+      distanceMiles: liveRoute.route.distanceMiles,
+      durationMinutes: liveRoute.route.durationMinutes,
+      intervalHours: paceHours,
+    })
+    return buildLivePlan({
+      liveRoute,
+      departureMinutes,
+      paceHours,
+      tollMode,
+      restStops,
+    })
+  }, [crewPreferences.amenities, departureMinutes, liveRoute, paceHours, tollMode])
   const comparison = useMemo(() => compareRoutes(), [])
   const crewSummary = describeCrew(crewPreferences.crew)
   const selectedStop = plan.stops.find((stop) => stop.id === selectedStopId) ?? null
@@ -358,7 +370,13 @@ function App() {
       route: routed.route,
       destinationTimeZone: to.timeZone,
     })
-    const forecast = await fetchForecasts({ points })
+    const [forecast, restStops] = await Promise.all([
+      fetchForecasts({ points }),
+      searchRestStops({
+        path: routed.route.path,
+        distanceMiles: routed.route.distanceMiles,
+      }),
+    ])
     if (planRequestRef.current !== requestId) return
     setPlanning(false)
     if (forecast.forecasts.length !== points.length) {
@@ -371,6 +389,7 @@ function App() {
       route: routed.route,
       points,
       forecasts: forecast.forecasts,
+      restStops: restStops.candidates,
     })
     setSelectedStopId(null)
   }, [])

@@ -1,12 +1,9 @@
 import { CircleDot, Coffee, Flag } from 'lucide-react'
-import {
-  amenityLabel,
-  matchedAmenitiesForStop,
-  type StopAmenities,
-} from '@/crew'
+import { matchedStopAmenities, type StopAmenities } from '@/crew'
 import { cn } from '@/lib/utils'
 import {
   formatDuration,
+  STOP_AMENITY_LABELS,
   WEATHER_CONDITION_LABELS,
   type StopKind,
   type TripStop,
@@ -53,8 +50,8 @@ export function Timeline({
         const leg = legMinutes({ stops, index })
         const crewMatches =
           nearby && prioritizedAmenities
-            ? matchedAmenitiesForStop({
-                restStopId: nearby.id,
+            ? matchedStopAmenities({
+                available: nearby.amenities,
                 amenities: prioritizedAmenities,
               }).slice(0, 2)
             : []
@@ -128,12 +125,12 @@ export function Timeline({
                   </span>
                 )}
 
-                {crewMatches.map((key) => (
+                {crewMatches.map((amenity) => (
                   <span
-                    key={key}
+                    key={amenity}
                     className="inline-flex items-center rounded-full bg-highway-green-container px-2 py-0.5 font-label text-label-sm text-on-highway-green-container"
                   >
-                    {amenityLabel(key)}
+                    {STOP_AMENITY_LABELS[amenity]}
                   </span>
                 ))}
 

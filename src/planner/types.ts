@@ -2,7 +2,10 @@ import type { PlaceSuggestion } from '@/places'
 import type { DrivingRoute } from '@/routing'
 import type {
   Coordinates,
+  PlannedRestStop,
   RestPaceHours,
+  RestStopCandidate,
+  RestStopSeed,
   StopKind,
   TimeZoneId,
   TollMode,
@@ -22,6 +25,7 @@ export interface StopSeed {
   readonly driveMinutesFromStart: number
   readonly etaMinutes: number
   readonly localEtaLabel: string
+  readonly nearbyRestStops: readonly RestStopSeed[]
 }
 
 /** A point along the route that gets its own hourly forecast. */
@@ -55,6 +59,7 @@ export interface LiveRoute {
   readonly route: DrivingRoute
   readonly points: readonly ForecastPoint[]
   readonly forecasts: readonly ForecastSeries[]
+  readonly restStops: readonly RestStopCandidate[]
 }
 
 /** Arguments for one render of a live plan. */
@@ -63,6 +68,7 @@ export interface BuildLivePlanArgs {
   readonly departureMinutes: number
   readonly paceHours: RestPaceHours
   readonly tollMode: TollMode
+  readonly restStops?: readonly PlannedRestStop[]
 }
 
 /** A weather reading resolved for one stop and ETA. */

@@ -1,10 +1,8 @@
-import { REST_STOP_SEEDS } from '@/trip'
 import type {
   AmenityOption,
   CrewCounts,
   CrewMemberOption,
   StopAmenities,
-  StopAmenityKey,
 } from './types'
 
 /** Upper bound for each crew stepper. */
@@ -65,16 +63,3 @@ export const AMENITY_OPTIONS = [
     shortLabel: 'Play area',
   },
 ] satisfies readonly AmenityOption[]
-
-type RestStopId = (typeof REST_STOP_SEEDS)[number]['id']
-
-/** Amenities available at each rest stop on the demo corridor. */
-export const CREW_AMENITIES_BY_STOP = {
-  statesville: ['familyRestroom', 'changingStation'],
-  wytheville: ['familyRestroom', 'changingStation', 'petArea'],
-  charleston: ['familyRestroom', 'changingStation', 'petArea', 'playground'],
-  louisville: ['familyRestroom', 'changingStation', 'playground'],
-  indianapolis: ['familyRestroom', 'petArea', 'playground'],
-  lafayette: ['familyRestroom', 'playground'],
-  gary: ['familyRestroom', 'petArea'],
-} satisfies Record<RestStopId, readonly StopAmenityKey[]>

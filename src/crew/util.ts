@@ -1,9 +1,15 @@
-import { REST_STOP_SEEDS } from '@/trip'
 import {
-  AMENITY_OPTIONS,
-  CREW_AMENITIES_BY_STOP,
-  MAX_CREW_PER_MEMBER,
-} from './constants'
+  REST_STOP_AMENITY_WEIGHT,
+  REST_STOP_CANDIDATE_LIMIT,
+  REST_STOP_SEARCH_WINDOW_MINUTES,
+  REST_STOP_SEEDS,
+  type PlannedRestStop,
+  type RestPaceHours,
+  type RestStopCandidate,
+  type RestStopSeed,
+  type StopAmenity,
+} from '@/trip'
+import { AMENITY_OPTIONS, MAX_CREW_PER_MEMBER } from './constants'
 import type {
   CrewCounts,
   CrewMemberKey,
@@ -90,17 +96,30 @@ export function amenityLabel(key: StopAmenityKey): string {
   return AMENITY_OPTIONS.find((option) => option.key === key)?.shortLabel ?? ''
 }
 
-export function amenitiesForRestStop(restStopId: string): readonly StopAmenityKey[] {
-  const entries: readonly (readonly [string, readonly StopAmenityKey[]])[] =
-    Object.entries(CREW_AMENITIES_BY_STOP)
-  return entries.find(([id]) => id === restStopId)?.[1] ?? []
+/** Map an OpenStreetMap amenity onto the crew toggle it satisfies. */
+export function crewAmenityForStopAmenity(amenity: StopAmenity): StopAmenityKey | null {
+  switch (amenity) {
+    case 'restroom':
+      return 'familyRestroom'
+    case 'changing_table':
+      return 'changingStation'
+    case 'pet_area':
+      return 'petArea'
+    case 'playground':
+      return 'playground'
+    default:
+      return null
+  }
 }
 
+/** Amenities at a stop that match the crew's active priorities. */
 export function matchedAmenitiesForStop(args: {
-  readonly restStopId: string
+  readonly stop: RestStopSeed
   readonly amenities: StopAmenities
 }): readonly StopAmenityKey[] {
-  const available = amenitiesForRestStop(args.restStopId)
+  const available = args.stop.amenities
+    .map(crewAmenityForStopAmenity)
+    .filter((key): key is StopAmenityKey => key !== null)
   return activeAmenityKeys(args.amenities).filter((key) => available.includes(key))
 }
 
@@ -109,15 +128,78 @@ export function matchRestStops(args: {
 }): readonly MatchedRestStop[] {
   const active = activeAmenityKeys(args.amenities)
   if (active.length === 0) return []
-  return REST_STOP_SEEDS.map((seed) => {
-    const available = amenitiesForRestStop(seed.id)
-    return {
-      id: seed.id,
-      name: seed.name,
-      atMile: seed.atMile,
-      matchedAmenities: active.filter((key) => available.includes(key)),
-    }
-  })
+  return REST_STOP_SEEDS.map((seed) => ({
+    id: seed.id,
+    name: seed.name,
+    atMile: seed.atMile,
+    matchedAmenities: matchedAmenitiesForStop({ stop: seed, amenities: args.amenities }),
+  }))
     .filter((stop) => stop.matchedAmenities.length > 0)
     .sort((a, b) => b.matchedAmenities.length - a.matchedAmenities.length)
+}
+
+/** Which of a candidate's amenities satisfy the active crew priorities. */
+export function matchedStopAmenities(args: {
+  readonly available: readonly StopAmenity[]
+  readonly amenities: StopAmenities
+}): readonly StopAmenity[] {
+  const active = activeAmenityKeys(args.amenities)
+  return args.available.filter((amenity) => {
+    const key = crewAmenityForStopAmenity(amenity)
+    return key !== null && active.includes(key)
+  })
+}
+
+/**
+ * Choose one rest stop per pacing slot. Crew matches win, then proximity to
+ * the target interval, so the timeline stays uncluttered.
+ */
+export function rankRestStopsForCrew(args: {
+  readonly candidates: readonly RestStopCandidate[]
+  readonly amenities: StopAmenities
+  readonly distanceMiles: number
+  readonly durationMinutes: number
+  readonly intervalHours: RestPaceHours
+  readonly windowMinutes?: number
+  readonly limit?: number
+}): readonly PlannedRestStop[] {
+  if (args.candidates.length === 0) return []
+  const window = args.windowMinutes ?? REST_STOP_SEARCH_WINDOW_MINUTES
+  const limit = args.limit ?? REST_STOP_CANDIDATE_LIMIT
+  const interval = args.intervalHours * 60
+  const distance = Math.max(args.distanceMiles, 1)
+  const used = new Set<string>()
+  const planned: PlannedRestStop[] = []
+
+  for (let target = interval; target <= args.durationMinutes - 30; target += interval) {
+    let best: RestStopCandidate | null = null
+    let bestScore = Number.NEGATIVE_INFINITY
+    let bestMatched: readonly StopAmenity[] = []
+    for (const candidate of args.candidates) {
+      if (used.has(candidate.id)) continue
+      const candidateMinutes = (candidate.atMile / distance) * args.durationMinutes
+      const delta = Math.abs(candidateMinutes - target)
+      if (delta > window) continue
+      const matched = matchedStopAmenities({
+        available: candidate.amenities,
+        amenities: args.amenities,
+      })
+      const score = matched.length * REST_STOP_AMENITY_WEIGHT - delta
+      if (score > bestScore) {
+        bestScore = score
+        best = candidate
+        bestMatched = matched
+      }
+    }
+    if (best) {
+      used.add(best.id)
+      planned.push({
+        candidate: best,
+        targetMinutes: target,
+        matchedAmenities: bestMatched,
+      })
+    }
+    if (planned.length >= limit) break
+  }
+  return planned
 }

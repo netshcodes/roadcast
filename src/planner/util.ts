@@ -8,11 +8,14 @@ import {
   isWetCondition,
   MIN_LEG_MINUTES,
   normalizeMinutes,
+  servicesForAmenities,
   TIME_ZONE_LABELS,
   TIME_ZONE_OFFSET_MINUTES,
   WEATHER_CONDITION_LABELS,
   worstCondition,
+  type PlannedRestStop,
   type RestPaceHours,
+  type RestStopSeed,
   type RouteOption,
   type StopKind,
   type TimeZoneId,
@@ -67,66 +70,107 @@ export function formatLocalEta(args: {
   return `${formatLocalClock(args)} ${TIME_ZONE_LABELS[args.timeZone]}`
 }
 
-/** Origin, paced rest stops, and destination along a live route. */
+/** Origin, ranked rest stops (or paced fallbacks), and destination. */
 export function stopSeedsFor(args: {
   readonly route: DrivingRoute
   readonly origin: PlaceSuggestion
   readonly destination: PlaceSuggestion
   readonly departureMinutes: number
   readonly paceHours: RestPaceHours
+  readonly restStops?: readonly PlannedRestStop[]
 }): readonly StopSeed[] {
-  function seedFor(driveMinutes: number, index: number, kind: StopKind): StopSeed {
+  function seedFor(input: {
+    readonly driveMinutes: number
+    readonly index: number
+    readonly kind: StopKind
+    readonly name?: string
+    readonly nearbyRestStops?: readonly RestStopSeed[]
+  }): StopSeed {
     const fraction =
-      args.route.durationMinutes === 0 ? 0 : driveMinutes / args.route.durationMinutes
+      args.route.durationMinutes === 0
+        ? 0
+        : input.driveMinutes / args.route.durationMinutes
     const atMile = fraction * args.route.distanceMiles
     const coordinates = coordinatesAtFraction({ path: args.route.path, fraction })
     const timeZone =
-      kind === 'origin'
+      input.kind === 'origin'
         ? args.origin.timeZone
-        : kind === 'destination'
+        : input.kind === 'destination'
           ? args.destination.timeZone
           : timeZoneForCoordinates(coordinates)
-    const etaMinutes = args.departureMinutes + driveMinutes
+    const etaMinutes = args.departureMinutes + input.driveMinutes
     return {
-      id: `${kind}-${index}`,
+      id: `${input.kind}-${input.index}`,
       name:
-        kind === 'origin'
+        input.name ??
+        (input.kind === 'origin'
           ? args.origin.name
-          : kind === 'destination'
+          : input.kind === 'destination'
             ? args.destination.name
-            : `Rest stop at mile ${Math.round(atMile)}`,
+            : `Rest stop at mile ${Math.round(atMile)}`),
       state:
-        kind === 'origin'
+        input.kind === 'origin'
           ? args.origin.state
-          : kind === 'destination'
+          : input.kind === 'destination'
             ? args.destination.state
             : '',
-      kind,
+      kind: input.kind,
       coordinates,
       timeZone,
       atMile,
-      driveMinutesFromStart: driveMinutes,
+      driveMinutesFromStart: input.driveMinutes,
       etaMinutes,
       localEtaLabel: formatLocalEta({
         minutes: etaMinutes,
         timeZone,
         originTimeZone: args.origin.timeZone,
       }),
+      nearbyRestStops: input.nearbyRestStops ?? [],
     }
   }
 
-  const seeds: StopSeed[] = [seedFor(0, 0, 'origin')]
-  const interval = args.paceHours * 60
+  const seeds: StopSeed[] = [seedFor({ driveMinutes: 0, index: 0, kind: 'origin' })]
   let index = 1
-  for (
-    let drive = interval;
-    drive <= args.route.durationMinutes - MIN_LEG_MINUTES;
-    drive += interval
-  ) {
-    seeds.push(seedFor(drive, index, 'rest'))
-    index += 1
+  if (args.restStops && args.restStops.length > 0) {
+    for (const planned of args.restStops) {
+      const driveMinutes =
+        args.route.durationMinutes === 0
+          ? 0
+          : (planned.candidate.atMile / Math.max(args.route.distanceMiles, 1)) *
+            args.route.durationMinutes
+      seeds.push(
+        seedFor({
+          driveMinutes,
+          index,
+          kind: 'rest',
+          name: planned.candidate.name,
+          nearbyRestStops: [
+            {
+              id: planned.candidate.id,
+              name: planned.candidate.name,
+              atMile: planned.candidate.atMile,
+              services: servicesForAmenities(planned.candidate.amenities),
+              amenities: planned.candidate.amenities,
+            },
+          ],
+        }),
+      )
+      index += 1
+    }
+  } else {
+    const interval = args.paceHours * 60
+    for (
+      let drive = interval;
+      drive <= args.route.durationMinutes - MIN_LEG_MINUTES;
+      drive += interval
+    ) {
+      seeds.push(seedFor({ driveMinutes: drive, index, kind: 'rest' }))
+      index += 1
+    }
   }
-  seeds.push(seedFor(args.route.durationMinutes, index, 'destination'))
+  seeds.push(
+    seedFor({ driveMinutes: args.route.durationMinutes, index, kind: 'destination' }),
+  )
   return seeds
 }
 
@@ -388,11 +432,11 @@ export function buildLivePlan(args: BuildLivePlanArgs): TripPlan {
     destination: liveRoute.destination,
     departureMinutes: args.departureMinutes,
     paceHours: args.paceHours,
+    restStops: args.restStops,
   })
   const stops: TripStop[] = seeds.map((seed) => ({
     ...seed,
     weather: liveWeatherForSeed({ liveRoute, seed }),
-    nearbyRestStops: [],
   }))
   const destination = stops[stops.length - 1]
   if (!destination) throw new Error('Live plan needs a destination stop')

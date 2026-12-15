@@ -4,6 +4,7 @@ import {
   findNearestAnchor,
   formatClockTime,
   formatDuration,
+  STOP_AMENITY_LABELS,
   weatherAt,
   type TripStop,
 } from '@/trip'
@@ -132,6 +133,22 @@ export function StopDetailCard({
                       </span>
                     )
                   })}
+                  {restStop.amenities
+                    .filter(
+                      (amenity) =>
+                        amenity === 'changing_table' ||
+                        amenity === 'pet_area' ||
+                        amenity === 'playground' ||
+                        amenity === 'picnic',
+                    )
+                    .map((amenity) => (
+                      <span
+                        key={amenity}
+                        className="inline-flex items-center rounded-full bg-highway-green-container px-2 py-0.5 font-label text-label-sm text-on-highway-green-container"
+                      >
+                        {STOP_AMENITY_LABELS[amenity]}
+                      </span>
+                    ))}
                 </div>
               </li>
             ))}

@@ -22,7 +22,9 @@ import type {
   CorridorAnchor,
   RestPaceHours,
   RestStopSeed,
+  RestStopService,
   RouteOption,
+  StopAmenity,
   TimeZoneId,
   TollComparison,
   TollMode,
@@ -108,6 +110,19 @@ export function formatRouteSummary(route: RouteOption): string {
   return `${formatMoney(route.tollCostUsd)} · ${formatDuration(route.durationMinutes)} · ${formatMiles(route.distanceMiles)}`
 }
 
+/** The legacy service list implied by an amenity list. */
+export function servicesForAmenities(
+  amenities: readonly StopAmenity[],
+): readonly RestStopService[] {
+  const services: RestStopService[] = []
+  if (amenities.includes('fuel')) services.push('fuel')
+  if (amenities.includes('food')) services.push('food')
+  if (amenities.includes('coffee')) services.push('coffee')
+  if (amenities.includes('restroom')) services.push('restroom')
+  if (amenities.includes('ev')) services.push('ev')
+  return services
+}
+
 /** Look up a route variant, throwing on an unknown mode. */
 export function getRouteOption(tollMode: TollMode): RouteOption {
   const route = ROUTE_OPTIONS.find((option) => option.id === tollMode)
@@ -190,6 +205,33 @@ export function coordinatesAtFraction(args: {
     traveled += segment.miles
   }
   return args.path[args.path.length - 1] ?? first
+}
+
+/** Mile marker of the nearest point on the path to a coordinate. */
+export function mileAtCoordinates(args: {
+  readonly path: readonly Coordinates[]
+  readonly point: Coordinates
+  readonly distanceMiles: number
+}): number {
+  const first = args.path[0]
+  if (!first) return 0
+  let traveled = 0
+  let bestDistance = Number.POSITIVE_INFINITY
+  let bestMile = 0
+  for (let index = 0; index < args.path.length; index += 1) {
+    const point = args.path[index]
+    if (!point) continue
+    if (index > 0) {
+      const previous = args.path[index - 1]
+      if (previous) traveled += distanceMiles({ from: previous, to: point })
+    }
+    const distance = distanceMiles({ from: args.point, to: point })
+    if (distance < bestDistance) {
+      bestDistance = distance
+      bestMile = traveled
+    }
+  }
+  return traveled > 0 ? (bestMile / traveled) * args.distanceMiles : 0
 }
 
 /** Closest rest stops to a mile marker, nearest first. */

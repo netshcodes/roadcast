@@ -6,6 +6,7 @@ import type {
   RestPaceHours,
   RestStopSeed,
   RouteOption,
+  StopAmenity,
   TimeZoneId,
   WeatherCondition,
 } from './types'
@@ -610,41 +611,100 @@ export const REST_STOP_SEEDS = [
     name: 'Statesville Travel Center',
     atMile: 45,
     services: ['fuel', 'food', 'restroom'],
+    amenities: ['fuel', 'food', 'restroom', 'changing_table'],
   },
   {
     id: 'wytheville',
     name: 'Wytheville Rest Area',
     atMile: 146,
     services: ['fuel', 'coffee', 'restroom'],
+    amenities: ['fuel', 'coffee', 'restroom', 'changing_table', 'pet_area'],
   },
   {
     id: 'charleston',
     name: 'Kanawha Valley Plaza',
     atMile: 307,
     services: ['fuel', 'food', 'ev'],
+    amenities: [
+      'fuel',
+      'food',
+      'ev',
+      'restroom',
+      'changing_table',
+      'pet_area',
+      'playground',
+    ],
   },
   {
     id: 'louisville',
     name: 'Louisville Oasis',
     atMile: 420,
     services: ['food', 'coffee', 'restroom'],
+    amenities: ['food', 'coffee', 'restroom', 'playground'],
   },
   {
     id: 'indianapolis',
     name: 'Indy Travel Plaza',
     atMile: 507,
     services: ['fuel', 'food', 'ev'],
+    amenities: ['fuel', 'food', 'ev', 'restroom', 'pet_area', 'playground'],
   },
   {
     id: 'lafayette',
     name: 'Lafayette Farm Stop',
     atMile: 600,
     services: ['food', 'restroom'],
+    amenities: ['food', 'restroom', 'picnic'],
   },
   {
     id: 'gary',
     name: 'Gary Metro Fuel',
     atMile: 690,
     services: ['fuel', 'coffee'],
+    amenities: ['fuel', 'coffee', 'restroom', 'pet_area'],
   },
 ] satisfies readonly RestStopSeed[]
+
+/** Display order for stop amenities, crew-relevant ones first. */
+export const STOP_AMENITY_ORDER = [
+  'restroom',
+  'changing_table',
+  'pet_area',
+  'playground',
+  'picnic',
+  'fuel',
+  'ev',
+  'food',
+  'coffee',
+] satisfies readonly StopAmenity[]
+
+/** Display labels for every stop amenity. */
+export const STOP_AMENITY_LABELS = {
+  fuel: 'Fuel',
+  ev: 'EV charging',
+  food: 'Food',
+  coffee: 'Coffee',
+  restroom: 'Restrooms',
+  changing_table: 'Changing table',
+  pet_area: 'Pet area',
+  playground: 'Playground',
+  picnic: 'Picnic area',
+} satisfies Record<StopAmenity, string>
+
+/** How far off the route a rest-stop candidate may sit. */
+export const REST_STOP_CORRIDOR_MILES = 3
+
+/** Cap the number of candidates the timeline carries. */
+export const REST_STOP_CANDIDATE_LIMIT = 24
+
+/** A pacing slot searches this far before and after its target time. */
+export const REST_STOP_SEARCH_WINDOW_MINUTES = 45
+
+/** Base score for a stop that matches one prioritized crew amenity. */
+export const REST_STOP_AMENITY_WEIGHT = 30
+
+/** Overpass is slow and rate-limited, so live searches time out fast. */
+export const OVERPASS_TIMEOUT_MS = 8000
+
+/** Cap the route samples sent in one Overpass corridor query. */
+export const OVERPASS_MAX_SAMPLE_POINTS = 80
