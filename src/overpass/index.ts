@@ -121,7 +121,11 @@ export async function searchRestStops(
     }
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
-      return { candidates: [], source: 'fallback', error: null }
+      // A caller abort means a newer plan replaced this one; stay silent.
+      if (args.signal?.aborted) {
+        return { candidates: [], source: 'fallback', error: null }
+      }
+      return { candidates: [], source: 'fallback', error: 'Overpass did not respond.' }
     }
     return {
       candidates: [],
