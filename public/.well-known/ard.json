@@ -1,0 +1,46 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "RoadCast",
+    "identifier": "https://preview-xiw4--roadcast.amplify.app",
+    "documentationUrl": "https://github.com/netshcodes/roadcast"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:preview-xiw4--roadcast.amplify.app:app:roadcast",
+      "displayName": "RoadCast - road-trip weather and rest-stop planner",
+      "type": "text/html",
+      "url": "https://preview-xiw4--roadcast.amplify.app",
+      "description": "Map-first US road-trip planner that shows the weather at each stop's ETA, compares toll and no-toll routes, matches rest stops to the traveling crew, and tracks tolls after the trip.",
+      "representativeQueries": [
+        "plan a road trip from Charlotte to Chicago",
+        "what is the weather along my route",
+        "compare tolls and no tolls for a road trip",
+        "find rest stops with a changing table and pet area",
+        "remind me to pay tolls after a trip"
+      ],
+      "tags": [
+        "road-trip",
+        "travel",
+        "weather",
+        "toll-calculator",
+        "rest-stops",
+        "planner",
+        "family-travel",
+        "ev-charging"
+      ],
+      "capabilities": [
+        "route-planning",
+        "weather-forecast",
+        "toll-comparison",
+        "rest-stop-matching",
+        "trip-saving"
+      ],
+      "metadata": {
+        "github": "https://github.com/netshcodes/roadcast",
+        "hackathon": "AWS Builder Center Amplify Your Ideas",
+        "topic": "daily-life-enhancement"
+      }
+    }
+  ]
+}

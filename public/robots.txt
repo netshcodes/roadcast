@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Agentic Resource Discovery manifest for AI agents and registries.
+Agentmap: https://preview-xiw4--roadcast.amplify.app/.well-known/ard.json

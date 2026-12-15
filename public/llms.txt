@@ -1,0 +1,22 @@
+# RoadCast
+
+> Map-first US road-trip planner: weather at every stop's ETA, toll versus no-toll comparison, crew-matched rest stops, and toll reminders after the trip.
+
+RoadCast is a React + Vite web app deployed on AWS Amplify. The planner works without an account on the Charlotte, NC to Chicago, IL demo route, and saved trips and share links use an Amplify Gen 3 backend with email/password auth and PostgreSQL row-level security.
+
+## Live app
+
+- [RoadCast](https://preview-xiw4--roadcast.amplify.app): the planner and welcome screen
+- [Demo mode](https://preview-xiw4--roadcast.amplify.app/demo): signed-in demo dashboard with no backend calls
+- [Planner](https://preview-xiw4--roadcast.amplify.app/map): the map-first trip planner
+
+## Source and documentation
+
+- [GitHub repository](https://github.com/netshcodes/roadcast): source code, setup, architecture, and verification commands
+- [README](https://github.com/netshcodes/roadcast/blob/master/README.md): how to run and build the app
+- [ARD manifest](https://preview-xiw4--roadcast.amplify.app/.well-known/ard.json): machine-readable resource description
+
+## Notes
+
+- The app is free to use and needs no API keys; routing, weather, geocoding, and rest stops use public services with local fallbacks.
+- Optional usage: the departure picker, toll comparison, crew amenities (babies, children, dogs, EV charging), and saved trips.
