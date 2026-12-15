@@ -195,3 +195,7 @@ If a dev server is already running, Vite's command lock prevents a second one. D
 - Time zones use a longitude heuristic across the four continental US zones.
 - Demo weather is fixed sample data, so changing the date does not change it.
 - Custom route planning needs network access.
+
+## License
+
+RoadCast is released under the [MIT License](LICENSE), an OSI-approved license.
