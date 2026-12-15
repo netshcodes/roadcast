@@ -111,7 +111,7 @@ export function HomeScreen({
               className="hidden min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas px-4 py-2 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green lg:inline-flex"
             >
               <History className="size-4 text-highway-green" aria-hidden="true" />
-              Past travel ({trips.length})
+              Past travel ({pastTripsOnly.length})
             </button>
 
             <div className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas py-1 pl-1.5 pr-3">
