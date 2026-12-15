@@ -952,16 +952,13 @@ function App() {
   )
 
   const handleGoHome = useCallback(() => {
-    if (demoMode) {
-      navigate('/demo', { demo: true, view: 'home' })
-      return
-    }
     if (authUser) {
       navigate('/dashboard', { demo: false, view: 'home' })
       return
     }
+    // Demo mode and signed-out visitors both go back to the welcome/login screen.
     navigate('/', { demo: false, view: 'welcome' })
-  }, [authUser, demoMode, navigate])
+  }, [authUser, navigate])
 
   const handleAuthenticated = useCallback(
     (user: AuthUser) => {

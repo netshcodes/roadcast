@@ -89,13 +89,15 @@ try {
   })
 
   await check({
-    name: 'the brand mark returns to the home screen',
+    name: 'the brand mark returns to the welcome screen in demo mode',
     run: async () => {
       await itinerary.getByRole('button', { name: 'Go to RoadCast home' }).click()
       await page
-        .getByRole('heading', { name: 'Where are you headed next?' })
+        .getByRole('heading', {
+          name: /Plan road trips around the weather|Weather on your timeline/,
+        })
         .waitFor({ timeout: 5000 })
-      return 'brand mark opened the demo home'
+      return 'brand mark opened the welcome screen'
     },
   })
 
