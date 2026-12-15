@@ -1,48 +1,42 @@
 # RoadCast
 
-A map-first road-trip planner for the US, built for the AWS Builder Center **Amplify Your Ideas** hackathon ([#daily-life-enhancement](https://builder.aws.com)).
+A map-first road-trip planner for the US. Plan a drive, choose a departure time, and see the weather at each stop's ETA. RoadCast also matches rest stops to your crew, compares toll and no-toll routes, and tracks tolls after the trip.
 
-Plan a drive, scrub your departure time, and see the weather you will actually meet at each stop. RoadCast also finds rest stops that fit your crew, compares toll and no-toll routes, and reminds you about tolls after the trip.
+RoadCast is an entry for the AWS Builder Center **Amplify Your Ideas** hackathon in the [#daily-life-enhancement](https://builder.aws.com) category.
 
-**Live demo:** [https://preview-xiw4--roadcast.amplify.app](https://preview-xiw4--roadcast.amplify.app)
+- **Live app:** [https://preview-xiw4--roadcast.amplify.app](https://preview-xiw4--roadcast.amplify.app)
+- **Demo:** [https://preview-xiw4--roadcast.amplify.app/demo](https://preview-xiw4--roadcast.amplify.app/demo). No account and no API keys.
 
-Open `/demo` (or choose "Try the demo") to explore the Charlotte, NC → Chicago, IL route without an account. No API keys or sign-in are required.
+## What it does
 
-## Why it matters
+- Plans a US driving route between two cities, with one optional stop city in between.
+- Accepts a typed departure time or a drag on the 4 AM to 4 PM slider. The weather track, the callout, and the accessible value text update with the plan.
+- Takes a trip date from today through the next 30 days. Live routes use that day's forecast while it is inside the 16-day horizon, and the picker marks later dates with an info hint.
+- Matches rest stops to babies, children, dogs, and a Gas or EV vehicle. RoadCast prioritizes EV charging when the vehicle is an EV.
+- Compares toll and no-toll routes by time and distance, with no prices.
+- Saves trips to the device or to an account, and shares a read-only trip link.
+- Lists upcoming trips separately from past travel. You can mark toll plazas paid or snooze the reminder.
+- Runs offline in demo mode on the Charlotte, NC to Chicago, IL corridor.
 
-Road trips are a family activity, and the hard parts are not the driving itself: it is leaving at the wrong hour and hitting rain, stopping somewhere that has no changing table or dog relief area, and remembering which tolls were paid weeks later. RoadCast puts the departure decision, the stop decision, and the toll cleanup on one map.
-
-## Features
-
-- **Departure picker** with a typed time, a 4 AM to 4 PM slider, an hourly weather track, preset chips, and an accessible `aria-valuetext` that names the departure, arrival, and any weather ahead.
-- **Weather-aware callout** that suggests an earlier departure when it would keep you out of rain or storms, and stays quiet when no earlier option within the hour is dry.
-- **Automatic rest stops** at 2.0, 2.5, or 3.0 hour pacing, placed along the route with ETAs.
-- **Crew-aware stops**: set counts for babies, children, and dogs, choose Gas or EV, pick amenity priorities, and rest stops are matched and ranked for your group.
-- **Toll vs no-toll comparison** with duration and mileage (no prices), plus detected toll plazas on the demo route.
-- **Route planning anywhere in the US** with Nominatim place search, OSRM driving routes, and Open-Meteo hourly forecasts.
-- **Saved trips and share links**: save locally or to your account, and share a read-only trip at `/trip/:shareSlug`.
-- **Past travel and toll reminders**: replan an old trip, review toll plazas, mark them paid, or snooze.
-- **Demo mode** that behaves like a signed-in account without touching the backend, so the whole planner works offline.
-- **Map-first responsive UI** with a floating desktop itinerary panel, a collapsible route and rest-stop list, stop details in a modal, and a mobile bottom sheet.
-
-## Stack
-
-- React 19 + TypeScript 6, built with Vite 8
-- Tailwind CSS 4 and shadcn/ui (base-nova, on `@base-ui/react`), with lucide-react icons
-- Leaflet 1.9 on CartoDB Positron tiles
-- AWS Amplify Gen 3 (`@aws-amplifygen3/*`): email/password auth, a PostgREST-style data client, and PostgreSQL with row-level security
-- Playwright for browser verification
-
-## Getting started
+## Run it locally
 
 Requirements: Node.js `^20.19.0` or `>=22.12.0`, and npm.
 
-```bash
-npm install
-npm run dev
-```
+1. Install dependencies.
 
-The app runs without a backend. Demo mode, the planner's cached Charlotte → Chicago route, and locally saved trips all work. Account features need a backend URL and publishable key:
+   ```bash
+   npm install
+   ```
+
+2. Start the dev server.
+
+   ```bash
+   npm run dev
+   ```
+
+The app runs without a backend. Demo mode, the cached Charlotte to Chicago route, and locally saved trips work as they are.
+
+To enable accounts and backend trips, set both variables before you start the server:
 
 ```bash
 AMPLIFY_BACKEND_URL=... \
@@ -50,72 +44,134 @@ AMPLIFY_BACKEND_PUBLISHABLE_KEY=... \
 npm run dev
 ```
 
-Only the publishable key reaches the browser; row-level security protects the data. Without both variables the backend client is disabled and the UI stays usable signed out.
+Only the publishable key reaches the browser. Row-level security protects the data. Without both variables, the backend client is disabled and the app stays usable signed out.
 
 ### Scripts
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Start the Vite dev server |
-| `npm run build` | Type-check with `tsc -b` and bundle with Vite |
-| `npm run lint` | Run ESLint over the repo |
-| `npm run preview` | Serve the built `dist/` |
+| `npm run dev` | Starts the Vite dev server. |
+| `npm run build` | Type-checks with `tsc -b` and bundles with Vite. |
+| `npm run lint` | Runs ESLint over the repo. |
+| `npm run preview` | Serves the built `dist/`. |
 
 ## Routes
 
 | Path | Screen |
 | --- | --- |
-| `/` | Welcome and sign-in |
-| `/demo` | Demo home (signed in as Demo, no backend calls) |
-| `/dashboard` | Home for a signed-in account |
-| `/map` | Planner |
-| `/trip/:shareSlug` | Read-only shared trip |
+| `/` | Welcome and sign-in. |
+| `/demo` | Demo dashboard, signed in as Demo with no backend calls. |
+| `/demo/map` | Demo planner. |
+| `/dashboard` | Dashboard for a signed-in account. |
+| `/map` | Planner. A direct visit sends signed-out visitors to `/` and signed-in visitors to `/dashboard`. Share links with planner parameters still open it. |
+| `/trip/:shareSlug` | Read-only shared trip. |
 
-Query parameters restore a shared plan (`from`, `to`, `fromLat`, `fromLon`, `toLat`, `toLon`, `depart`, `route`, `pace`).
+Planner query parameters: `from`, `to`, `fromLat`, `fromLon`, `toLat`, `toLon`, `via`, `viaLat`, `viaLon`, `depart`, `route`, `pace`, and `date`.
 
-## Architecture
+Static discovery files: [/.well-known/ard.json](https://preview-xiw4--roadcast.amplify.app/.well-known/ard.json), [/llms.txt](https://preview-xiw4--roadcast.amplify.app/llms.txt), and [/robots.txt](https://preview-xiw4--roadcast.amplify.app/robots.txt).
 
-`src/` is split into domain modules. Each one has exactly `types.ts`, `constants.ts`, `util.ts`, and `index.ts`, and UI components import from the module's `index.ts` only.
+## How it fits together
+
+The app is a React single-page app built with Vite. `src/App.tsx` is the shell, `src/main.tsx` mounts it, and `src/index.css` holds the Highway Atlas theme.
+
+```mermaid
+flowchart TB
+  subgraph Browser["Browser: React 19 SPA"]
+    Shell["App shell<br/>src/App.tsx"]
+    Views["Views<br/>welcome, dashboard, planner, shared trip"]
+    Components["UI components<br/>src/components/roadcast"]
+    Domain["Domain modules<br/>trip, crew, travel, places, routing, planner, overpass, backend"]
+    Leaflet["Leaflet map"]
+    Shell --> Views
+    Views --> Components
+    Components --> Domain
+    Views --> Leaflet
+  end
+```
+
+**App layers.** The shell renders the views. The views use UI components. The components read from the domain modules, and the planner view mounts Leaflet.
+
+```mermaid
+flowchart LR
+  subgraph App["RoadCast modules"]
+    Routing["routing"]
+    PlannerModule["planner"]
+    Places["places"]
+    OverpassModule["overpass"]
+    Leaflet["Leaflet map"]
+    BackendModule["backend"]
+  end
+
+  subgraph Public["Public services, no API keys"]
+    OSRM["OSRM<br/>driving routes"]
+    OpenMeteo["Open-Meteo<br/>hourly forecast"]
+    Nominatim["Nominatim<br/>place search"]
+    OverpassAPI["Overpass<br/>rest stops"]
+    CartoDB["CartoDB<br/>map tiles"]
+  end
+
+  subgraph AWS["AWS Amplify Gen 3, us-east-2"]
+    Auth["Auth<br/>email and password"]
+    DataAPI["Data API<br/>PostgREST"]
+    Postgres[("PostgreSQL<br/>trips and trip_stops<br/>row-level security")]
+    DataAPI --> Postgres
+    Auth --> Postgres
+  end
+
+  Routing --> OSRM
+  PlannerModule --> OpenMeteo
+  Places --> Nominatim
+  OverpassModule --> OverpassAPI
+  Leaflet --> CartoDB
+  BackendModule --> Auth
+  BackendModule --> DataAPI
+```
+
+**Service boundaries.** Each public service has a local fallback. Amplify Hosting serves the built app, and the backend module talks to Auth and the Data API. The Data API and Auth share the PostgreSQL database, where row-level security filters every trip.
+
+`src/` is split into domain modules. Each module has `types.ts`, `constants.ts`, `util.ts`, and `index.ts`. UI components import from a module's `index.ts` only.
 
 | Module | Responsibility |
 | --- | --- |
-| `src/trip` | Route presets and geometry, toll modes, ETAs, weather windows, rest pacing, the weather callout |
-| `src/crew` | Crew counts, vehicle and charging priorities, rest-stop matching and ranking |
-| `src/travel` | Past-trip and toll-plaza models, toll passes, formatting |
-| `src/places` | Nominatim location search and a US time-zone heuristic |
-| `src/routing` | OSRM driving routes with a cached demo fallback |
-| `src/planner` | Live plan building, Open-Meteo forecasts, the live weather track and callout |
-| `src/overpass` | Corridor rest-stop search |
-| `src/backend` | Amplify client, session handling, trips and stops CRUD, share links |
+| `src/trip` | Route presets and geometry, toll modes, ETAs, weather windows, rest pacing, the weather callout. |
+| `src/crew` | Crew counts, vehicle and charging priorities, rest-stop matching and ranking. |
+| `src/travel` | Trip dates, past-trip and toll-plaza models, toll passes, formatting. |
+| `src/places` | Nominatim location search and a US time-zone heuristic. |
+| `src/routing` | OSRM driving routes with an optional via chain and a cached demo fallback. |
+| `src/planner` | Live plan building, date-aware Open-Meteo forecasts, the weather track and callout. |
+| `src/overpass` | Corridor rest-stop search with retry and backoff. |
+| `src/backend` | Amplify client, session handling, trips and stops CRUD, share links, toll state. |
 
-UI components live in `src/components/roadcast/`, with shadcn primitives in `src/components/ui/`. `src/App.tsx` is the app shell and `src/main.tsx` mounts it.
+UI components live in `src/components/roadcast/`. The shadcn primitives are in `src/components/ui/`.
+
+The stack is React 19, TypeScript 6, Vite 8, Tailwind CSS 4, shadcn/ui on Base UI, Leaflet 1.9 with CartoDB Positron tiles, and Playwright for browser checks.
 
 ### Backend
 
-The backend is AWS Amplify Gen 3, configured in `amplify.jsonc` and deployed in AWS region `us-east-2`. Auth uses email/password. `migrations/` holds the SQL that creates `trips` and `trip_stops` with grants, row-level security, and owner/public policies; shared trips are exposed through `is_public` and `share_slug`. The planner stays fully usable signed out.
+The backend is AWS Amplify Gen 3, configured in `amplify.jsonc` and deployed in `us-east-2`. Auth uses email and password. The SQL files in `migrations/` create `trips` and `trip_stops` with grants, row-level security, and owner and public policies. Shared trips use `is_public` and `share_slug`. The planner stays fully usable signed out.
 
 ## Data sources
 
-No API keys and no paid services:
+The app uses no API keys and no paid services.
 
-- **Routing:** [OSRM](https://project-osrm.org/) at `router.project-osrm.org`
-- **Weather:** [Open-Meteo](https://open-meteo.com/) hourly forecast
-- **Geocoding:** [Nominatim](https://nominatim.org/)
-- **Rest stops:** [Overpass](https://overpass-api.de/)
-- **Map tiles:** CartoDB Positron
+- **Routing:** [OSRM](https://project-osrm.org/) at `router.project-osrm.org`.
+- **Weather:** [Open-Meteo](https://open-meteo.com/).
+- **Geocoding:** [Nominatim](https://nominatim.org/).
+- **Rest stops:** [Overpass](https://overpass-api.de/). RoadCast retries capacity errors with backoff.
+- **Map tiles:** CartoDB Positron.
 
-Every network source degrades to local data, so the Charlotte → Chicago demo works offline and when a service is rate-limited. Custom routes need the network.
+Every network source degrades to local data. The Charlotte to Chicago demo works offline and when a service is rate-limited. Custom routes need the network.
 
-## Verification
+## Verify a change
 
 ```bash
 npm run lint
 npm run build
 ```
 
-`npm run build` type-checks with `tsc -b` and then bundles with Vite. Do not use `npx tsc --noEmit` as the check: the root `tsconfig.json` is a solution file with `files: []`, so it type-checks nothing.
+`npm run build` type-checks with `tsc -b`, then bundles with Vite. Do not use `npx tsc --noEmit` as the check. The root `tsconfig.json` is a solution file with `files: []`, so it type-checks nothing.
 
-For browser checks, install the Playwright browser once:
+Install the Playwright browser once:
 
 ```bash
 npx playwright install chromium
@@ -125,14 +181,17 @@ Then run the verifiers:
 
 | Command | What it proves |
 | --- | --- |
-| `.agents/skills/verify-roadcast/run.sh` | Drives the welcome gate, demo dashboard, planner, crew panel, saved trips, and mobile timeline in Chromium, and fails on runtime console errors |
-| `.agents/skills/verify-trip-logic/run.sh` | Checks the departure-weather callout exhaustively over all 294 demo-route plans (49 departures × 3 paces × 2 routes): a suggested departure is always dry, and silence means no earlier dry departure within the hour |
+| `.agents/skills/verify-roadcast/run.sh` | Drives the welcome gate, demo dashboard, demo planner, `/map` gating, brand home action, typed departure, EV matching, crew panel, saved trips, and mobile timeline in Chromium. Exits non-zero on runtime console errors. |
+| `.agents/skills/verify-trip-logic/run.sh` | Checks the departure-weather callout over all 294 demo-route plans: 49 departures, 3 paces, and 2 routes. A suggested departure is always dry, and silence means no earlier dry departure within the hour. |
 
 If a dev server is already running, Vite's command lock prevents a second one. Drive the running server with `BASE_URL=http://localhost:5173 EVIDENCE_DIR=artifacts/verify-roadcast/manual node .agents/skills/verify-roadcast/drive.mjs`.
 
 ## Known limits
 
-- Toll comparison is available on the demo route. Custom routes disable the toggle.
-- Toll detection uses the known plazas on the Charlotte → Chicago corridor; Overpass detection is not wired yet.
-- Paid plaza state persists for signed-in trips, but snooze state is session-local.
+- Toll comparison works on the demo route. Custom routes disable the toggle.
+- Toll detection uses the known plazas on the Charlotte to Chicago corridor. Overpass detection is not wired.
+- RoadCast plans and shares a via stop, but saved trips do not store it.
+- Paid plaza state persists for signed-in trips. Snooze state lasts for the session.
 - Time zones use a longitude heuristic across the four continental US zones.
+- Demo weather is fixed sample data, so changing the date does not change it.
+- Custom route planning needs network access.
