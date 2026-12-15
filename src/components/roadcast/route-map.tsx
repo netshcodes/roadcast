@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import * as L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import {
   isWetCondition,
   NO_TOLL_ROUTE,

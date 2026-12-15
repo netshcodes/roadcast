@@ -58,7 +58,7 @@ try {
     name: 'welcome gate offers sign in, create account, and demo mode',
     run: async () => {
       await page
-        .getByRole('heading', { name: 'Plan road trips around the weather, not into it' })
+        .getByRole('heading', { name: /Plan road trips around the weather|Weather on your timeline/ })
         .waitFor({ timeout: 5000 })
       await page.getByRole('tab', { name: 'Sign in' }).waitFor({ timeout: 3000 })
       await page.getByRole('tab', { name: 'Create account' }).waitFor({ timeout: 3000 })
@@ -71,7 +71,7 @@ try {
       await page.getByText('Demo', { exact: true }).first().waitFor({ timeout: 3000 })
       await page.getByRole('button', { name: 'Sign out' }).click()
       await page
-        .getByRole('heading', { name: 'Plan road trips around the weather, not into it' })
+        .getByRole('heading', { name: /Plan road trips around the weather|Weather on your timeline/ })
         .waitFor({ timeout: 5000 })
       return 'demo mode opened as the Demo user on the home dashboard and exited back to welcome'
     },

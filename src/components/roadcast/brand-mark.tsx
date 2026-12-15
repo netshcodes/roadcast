@@ -11,6 +11,9 @@ export function BrandMark({ className }: BrandMarkProps) {
       src="/favicon.svg"
       alt=""
       aria-hidden="true"
+      width={64}
+      height={64}
+      decoding="async"
       className={cn('shrink-0', className)}
     />
   )

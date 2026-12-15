@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import * as L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { coordinatesAtFraction, ROUTE_PATH, US_MAP_BOUNDS } from '@/trip'
 import { cn } from '@/lib/utils'
 import { escapeHtml, MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from './helpers'

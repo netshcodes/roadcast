@@ -57,7 +57,7 @@ import { fetchDrivingRoute } from '@/routing'
 import { ActionBar, ZoomControls } from '@/components/roadcast/action-bar'
 import { CrewPanel } from '@/components/roadcast/crew-panel'
 import { ErrorNotice } from '@/components/roadcast/error-notice'
-import { HomeScreen } from '@/components/roadcast/home-screen'
+
 import { MobileHeader } from '@/components/roadcast/mobile-header'
 import { PlanningOverlay } from '@/components/roadcast/planning-overlay'
 import { RouteDialog } from '@/components/roadcast/route-dialog'
@@ -71,7 +71,7 @@ import {
   SavedTripsSheet,
   type SavedTripItem,
 } from '@/components/roadcast/saved-trips-sheet'
-import { SharedTripScreen } from '@/components/roadcast/shared-trip-screen'
+
 import { SignInDialog } from '@/components/roadcast/sign-in-dialog'
 import { StopDetailDialog } from '@/components/roadcast/stop-detail-dialog'
 import { cn } from '@/lib/utils'
@@ -97,6 +97,18 @@ import {
 const RouteMap = lazy(() =>
   import('@/components/roadcast/route-map').then((module) => ({
     default: module.RouteMap,
+  })),
+)
+
+/** Home and shared views stay out of the welcome screen's initial bundle. */
+const HomeScreen = lazy(() =>
+  import('@/components/roadcast/home-screen').then((module) => ({
+    default: module.HomeScreen,
+  })),
+)
+const SharedTripScreen = lazy(() =>
+  import('@/components/roadcast/shared-trip-screen').then((module) => ({
+    default: module.SharedTripScreen,
   })),
 )
 
@@ -1010,15 +1022,17 @@ function App() {
     return (
       <>
         {errorNotice}
-        <SharedTripScreen
-          sharedTrip={sharedTrip}
-          error={sharedError}
-          onOpenInPlanner={handleOpenSharedInPlanner}
-          onExit={() => {
-            window.history.replaceState(null, '', '/')
-            setView('welcome')
-          }}
-        />
+        <Suspense fallback={null}>
+          <SharedTripScreen
+            sharedTrip={sharedTrip}
+            error={sharedError}
+            onOpenInPlanner={handleOpenSharedInPlanner}
+            onExit={() => {
+              window.history.replaceState(null, '', '/')
+              setView('welcome')
+            }}
+          />
+        </Suspense>
       </>
     )
   }
@@ -1036,22 +1050,24 @@ function App() {
     return (
       <>
         {errorNotice}
-        <HomeScreen
-          authUser={displayUser}
-          pastTrips={visiblePastTrips}
-          demoMode={demoMode}
-          onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
-            setOrigin(nextOrigin)
-            setDestination(nextDestination)
-            navigate('/map', { demo: demoMode, view: 'planner' })
-            if (!demoMode) void planTripFor(nextOrigin, nextDestination)
-          }}
-          onReplanTrip={handleReplanTrip}
-          onSignOut={handleSignOut}
-          onTogglePlaza={handleTogglePlaza}
-          onMarkTripPaid={handleMarkTripPaid}
-          onMarkAllPaid={handleMarkAllPaid}
-        />
+        <Suspense fallback={null}>
+          <HomeScreen
+            authUser={displayUser}
+            pastTrips={visiblePastTrips}
+            demoMode={demoMode}
+            onPlanTrip={({ origin: nextOrigin, destination: nextDestination }) => {
+              setOrigin(nextOrigin)
+              setDestination(nextDestination)
+              navigate('/map', { demo: demoMode, view: 'planner' })
+              if (!demoMode) void planTripFor(nextOrigin, nextDestination)
+            }}
+            onReplanTrip={handleReplanTrip}
+            onSignOut={handleSignOut}
+            onTogglePlaza={handleTogglePlaza}
+            onMarkTripPaid={handleMarkTripPaid}
+            onMarkAllPaid={handleMarkAllPaid}
+          />
+        </Suspense>
       </>
     )
   }
