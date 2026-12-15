@@ -121,7 +121,14 @@ For browser checks, install the Playwright browser once:
 npx playwright install chromium
 ```
 
-Development verification uses Playwright drives of the planner on desktop and mobile, plus an exhaustive check of the departure-weather callout over all 294 demo-route plans (49 departures × 3 paces × 2 routes): a suggested departure is always dry, and silence means no earlier dry departure within the hour.
+Then run the verifiers:
+
+| Command | What it proves |
+| --- | --- |
+| `.agents/skills/verify-roadcast/run.sh` | Drives the welcome gate, demo dashboard, planner, crew panel, saved trips, and mobile timeline in Chromium, and fails on runtime console errors |
+| `.agents/skills/verify-trip-logic/run.sh` | Checks the departure-weather callout exhaustively over all 294 demo-route plans (49 departures × 3 paces × 2 routes): a suggested departure is always dry, and silence means no earlier dry departure within the hour |
+
+If a dev server is already running, Vite's command lock prevents a second one. Drive the running server with `BASE_URL=http://localhost:5173 EVIDENCE_DIR=artifacts/verify-roadcast/manual node .agents/skills/verify-roadcast/drive.mjs`.
 
 ## Known limits
 

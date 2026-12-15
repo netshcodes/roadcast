@@ -26,7 +26,12 @@ AGENTS.md
 docs/
 # Verification evidence
 artifacts/
-.agents/
+# Agent docs stay local; the verification skills are published
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/verify-roadcast/
+!.agents/skills/verify-trip-logic/
 
 .secrets/
 /amplify.local.json
