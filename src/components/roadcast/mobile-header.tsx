@@ -1,6 +1,16 @@
-import { Bookmark, Route, UserRound, UsersRound, X } from 'lucide-react'
+import { useState } from 'react'
+import {
+  Bookmark,
+  ChevronDown,
+  Route,
+  SlidersHorizontal,
+  UserRound,
+  UsersRound,
+  X,
+} from 'lucide-react'
 import type { VehicleKey } from '@/crew'
 import { cn } from '@/lib/utils'
+import { formatTripDate } from '@/travel'
 import { DeparturePicker } from './departure-picker'
 import { PacePicker } from './pace-picker'
 import { TripDatePicker } from './trip-date-picker'
@@ -56,6 +66,8 @@ export function MobileHeader({
   onOpenCrew,
   onExitDemo,
 }: MobileHeaderProps) {
+  const [optionsOpen, setOptionsOpen] = useState(false)
+
   return (
     <header className="pointer-events-none relative z-20 px-3 pt-3 lg:hidden">
       <div className="pointer-events-auto rounded-md border-[1.5px] border-crisp-border bg-ticket-surface p-2.5">
@@ -124,18 +136,11 @@ export function MobileHeader({
             Tolls · {formatDuration(comparison.tolls.durationMinutes)}
           </button>
 
-          <PacePicker
-            paceHours={paceHours}
-            onChange={onPaceChange}
-            label="Stops:"
-            triggerClassName="min-h-[44px] w-full justify-center rounded-sm border-crisp-border bg-atlas-canvas px-2.5 text-label-md text-ink-primary"
-          />
-
           <button
             type="button"
             onClick={onSave}
             aria-pressed={saved}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
           >
             <Bookmark
               className={cn('size-4 text-highway-green', saved ? 'fill-current' : '')}
@@ -145,30 +150,58 @@ export function MobileHeader({
           </button>
         </div>
 
-        <div className="mt-1.5 flex flex-col gap-1.5">
-          <TripDatePicker
-            value={tripDate}
-            onChange={onTripDateChange}
-            className="w-full justify-center"
-          />
-          <DeparturePicker
-            plan={plan}
-            onChange={onDepartureChange}
-            className="w-full justify-center"
-          />
-        </div>
-
         <button
           type="button"
-          onClick={onOpenCrew}
-          aria-haspopup="dialog"
-          className="mt-1.5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+          onClick={() => setOptionsOpen((open) => !open)}
+          aria-expanded={optionsOpen}
+          className="mt-1.5 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
         >
-          <UsersRound className="size-4 text-highway-green" aria-hidden="true" />
-          Crew: {crewLabel}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <SlidersHorizontal className="size-4 shrink-0 text-highway-green" aria-hidden="true" />
+            <span className="shrink-0">Trip options</span>
+            <span className="truncate text-label-sm text-ink-secondary">
+              {formatTripDate(tripDate)} · {plan.departureLabel} · every {paceHours} hrs
+            </span>
+          </span>
+          <ChevronDown
+            className={cn(
+              'size-4 shrink-0 transition-transform duration-120',
+              optionsOpen && 'rotate-180',
+            )}
+            aria-hidden="true"
+          />
         </button>
 
-        <VehiclePicker vehicle={vehicle} onChange={onVehicleChange} className="mt-1.5" />
+        {optionsOpen && (
+          <div className="mt-1.5 flex flex-col gap-1.5">
+            <PacePicker
+              paceHours={paceHours}
+              onChange={onPaceChange}
+              label="Stops:"
+              triggerClassName="w-full justify-center rounded-sm border-crisp-border bg-atlas-canvas text-label-md text-ink-primary"
+            />
+            <TripDatePicker
+              value={tripDate}
+              onChange={onTripDateChange}
+              className="w-full justify-center"
+            />
+            <DeparturePicker
+              plan={plan}
+              onChange={onDepartureChange}
+              className="w-full justify-center"
+            />
+            <VehiclePicker vehicle={vehicle} onChange={onVehicleChange} />
+            <button
+              type="button"
+              onClick={onOpenCrew}
+              aria-haspopup="dialog"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+            >
+              <UsersRound className="size-4 text-highway-green" aria-hidden="true" />
+              Crew: {crewLabel}
+            </button>
+          </div>
+        )}
       </div>
     </header>
   )

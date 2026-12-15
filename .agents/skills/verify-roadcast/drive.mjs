@@ -359,6 +359,7 @@ try {
       waitUntil: 'domcontentloaded',
     })
     await mobile.getByText('Charlotte, NC → Chicago, IL').waitFor({ timeout: 10000 })
+    await mobile.getByRole('button', { name: /Trip options/ }).click()
     await mobile.getByRole('button', { name: /^Crew:/ }).click()
     const mobileCrew = mobile.getByRole('dialog', { name: "Who's riding along?" })
     await mobileCrew.waitFor({ timeout: 3000 })
