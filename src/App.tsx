@@ -50,6 +50,7 @@ import {
   buildLivePlan,
   fetchForecasts,
   forecastPointsFor,
+  FORECAST_HORIZON_DAYS,
   type LiveRoute,
 } from '@/planner'
 import { searchRestStops } from '@/overpass'
@@ -567,7 +568,7 @@ function App() {
       destinationTimeZone: to.timeZone,
     })
     const [forecast, restStops] = await Promise.all([
-      fetchForecasts({ points }),
+      fetchForecasts({ points, date: tripDate }),
       searchRestStops({
         path: routed.route.path,
         distanceMiles: routed.route.distanceMiles,
@@ -585,6 +586,7 @@ function App() {
     setLiveRoute({
       origin: from,
       destination: to,
+      forecastDate: tripDate,
       route: routed.route,
       points,
       forecasts: forecast.forecasts,
@@ -592,7 +594,30 @@ function App() {
       detectedTolls: [],
     })
     setSelectedStopId(null)
-  }, [])
+  }, [tripDate])
+
+  const forecastRefreshRef = useRef(0)
+  const refreshForecastsForDate = useCallback(
+    async (date: string) => {
+      const current = liveRoute
+      if (!current) return
+      const requestId = forecastRefreshRef.current + 1
+      forecastRefreshRef.current = requestId
+      const points = forecastPointsFor({
+        route: current.route,
+        destinationTimeZone: current.destination.timeZone,
+      })
+      const forecast = await fetchForecasts({ points, date })
+      if (forecastRefreshRef.current !== requestId) return
+      if (forecast.forecasts.length !== points.length) {
+        setPlanError(forecast.error ?? 'Could not load the weather forecast for that date.')
+        return
+      }
+      setPlanError(null)
+      setLiveRoute({ ...current, points, forecasts: forecast.forecasts, forecastDate: date })
+    },
+    [liveRoute],
+  )
 
   const handlePlanTrip = useCallback(() => {
     void planTripFor(origin, destination)
@@ -674,11 +699,20 @@ function App() {
     setCrewPreferences((current) => selectVehicle({ preferences: current, vehicle }))
   }, [])
 
-  const handleTripDateChange = useCallback((date: string) => {
-    const today = todayIsoDate()
-    const max = shiftIsoDate({ isoDate: today, days: 30 })
-    setTripDate(date >= today && date <= max ? date : today)
-  }, [])
+  const handleTripDateChange = useCallback(
+    (date: string) => {
+      const today = todayIsoDate()
+      const max = shiftIsoDate({ isoDate: today, days: 30 })
+      const next = date >= today && date <= max ? date : today
+      setTripDate(next)
+      const horizonEnd = shiftIsoDate({
+        isoDate: today,
+        days: FORECAST_HORIZON_DAYS - 1,
+      })
+      if (liveRoute && next <= horizonEnd) void refreshForecastsForDate(next)
+    },
+    [liveRoute, refreshForecastsForDate],
+  )
 
   const handleToggleTollReminder = useCallback(() => {
     const next = !tollReminderEnabled

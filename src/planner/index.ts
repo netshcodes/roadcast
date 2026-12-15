@@ -1,8 +1,4 @@
-import {
-  FORECAST_DAYS,
-  OPEN_METEO_FORECAST_URL,
-  OPEN_METEO_TIMEOUT_MS,
-} from './constants'
+import { OPEN_METEO_FORECAST_URL, OPEN_METEO_TIMEOUT_MS } from './constants'
 import type { ForecastPoint, ForecastResult, ForecastSeries } from './types'
 
 export * from './types'
@@ -51,6 +47,7 @@ function isOpenMeteoLocation(value: unknown): value is OpenMeteoLocation {
 /** Fetch hourly forecasts for every point in one Open-Meteo request. */
 export async function fetchForecasts(args: {
   readonly points: readonly ForecastPoint[]
+  readonly date: string
   readonly signal?: AbortSignal
 }): Promise<ForecastResult> {
   if (args.points.length === 0) {
@@ -68,7 +65,8 @@ export async function fetchForecasts(args: {
   url.searchParams.set('hourly', 'temperature_2m,precipitation_probability,weather_code')
   url.searchParams.set('temperature_unit', 'fahrenheit')
   url.searchParams.set('timezone', 'auto')
-  url.searchParams.set('forecast_days', String(FORECAST_DAYS))
+  url.searchParams.set('start_date', args.date)
+  url.searchParams.set('end_date', args.date)
 
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), OPEN_METEO_TIMEOUT_MS)

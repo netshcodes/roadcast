@@ -258,8 +258,9 @@ export function forecastAt(args: {
   readonly etaMinutes: number
   readonly stopTimeZone: TimeZoneId
   readonly originTimeZone: TimeZoneId
+  readonly forecastDate: string
 }): StopWeather {
-  const today = new Date()
+  const [year, month, day] = args.forecastDate.split('-').map(Number)
   // etaMinutes is origin-local, so adding the zone difference keeps day rollovers.
   const localAbsoluteMinutes =
     args.etaMinutes +
@@ -268,9 +269,9 @@ export function forecastAt(args: {
       originTimeZone: args.originTimeZone,
     })
   const target = Date.UTC(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
+    year ?? 1970,
+    (month ?? 1) - 1,
+    day ?? 1,
     0,
     localAbsoluteMinutes,
   )
@@ -310,6 +311,7 @@ export function liveWeatherForSeed(args: {
     etaMinutes: args.seed.etaMinutes,
     stopTimeZone: args.seed.timeZone,
     originTimeZone: args.liveRoute.origin.timeZone,
+    forecastDate: args.liveRoute.forecastDate,
   })
 }
 

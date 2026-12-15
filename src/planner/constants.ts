@@ -1,8 +1,8 @@
 /** Open-Meteo's public forecast endpoint, no key. */
 export const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
 
-/** How many days of hourly data to request. */
-export const FORECAST_DAYS = 3
+/** Open-Meteo's forecast horizon, today included. */
+export const FORECAST_HORIZON_DAYS = 16
 
 /** Give up on a slow forecast request after this long. */
 export const OPEN_METEO_TIMEOUT_MS = 15000
