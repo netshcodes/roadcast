@@ -350,6 +350,7 @@ function App() {
   )
 
   useEffect(() => {
+    if (initialDemoMode()) return
     let cancelled = false
     void getSessionUser().then((result) => {
       if (cancelled || result.error !== null || !result.data) return
@@ -437,13 +438,6 @@ function App() {
 
   const handleSelectStop = useCallback((stopId: string) => {
     setSelectedStopId((current) => (current === stopId ? null : stopId))
-  }, [])
-
-  const handleCyclePace = useCallback(() => {
-    setPaceHours((current) => {
-      const index = REST_PACE_OPTIONS.indexOf(current)
-      return REST_PACE_OPTIONS[(index + 1) % REST_PACE_OPTIONS.length] ?? current
-    })
   }, [])
 
   const handleOriginChange = useCallback((place: PlaceSuggestion) => {
@@ -750,6 +744,7 @@ function App() {
   const handleTryDemo = useCallback(() => {
     setOrigin(DEMO_ORIGIN)
     setDestination(DEMO_DESTINATION)
+    setLiveRoute(null)
     navigate('/demo', { demo: true, view: 'home' })
   }, [navigate])
 
@@ -823,7 +818,7 @@ function App() {
           setOrigin(nextOrigin)
           setDestination(nextDestination)
           navigate('/map', { demo: demoMode, view: 'planner' })
-          void planTripFor(nextOrigin, nextDestination)
+          if (!demoMode) void planTripFor(nextOrigin, nextDestination)
         }}
         onReplanTrip={handleReplanTrip}
         onSignOut={handleSignOut}
@@ -875,7 +870,7 @@ function App() {
         tollComparisonEnabled={liveRoute === null}
         onEditRoute={() => setRouteDialogOpen(true)}
         onTollModeChange={setTollMode}
-        onCyclePace={handleCyclePace}
+        onPaceChange={setPaceHours}
         onSave={handleSave}
         onOpenAccount={() => setSavedTripsOpen(true)}
         onOpenCrew={() => setCrewOpen(true)}
@@ -884,7 +879,7 @@ function App() {
 
       <aside
         aria-label="Route plan and weather timeline"
-        className="pointer-events-none fixed bottom-4 left-4 top-4 z-20 hidden w-panel-width flex-col gap-3 lg:flex"
+        className="rc-scroll pointer-events-none fixed bottom-4 left-4 top-4 z-20 hidden w-panel-width flex-col gap-3 overflow-y-auto lg:flex"
       >
         <TicketCard
           className="pointer-events-auto"
@@ -906,7 +901,7 @@ function App() {
           onSwap={handleSwapPlaces}
           onPlan={() => void handlePlanTrip()}
           onTollModeChange={setTollMode}
-          onCyclePace={handleCyclePace}
+          onPaceChange={setPaceHours}
           onOpenCrew={() => setCrewOpen(true)}
         />
         <WeatherCallout
@@ -915,6 +910,15 @@ function App() {
           wetStop={wetStop}
           onShift={setDepartureMinutes}
         />
+        <StopDetailCard
+          stop={selectedStop}
+          departureMinutes={plan.departureMinutes}
+          onClose={() => setSelectedStopId(null)}
+          className="pointer-events-auto max-h-[34vh]"
+        />
+      </aside>
+
+      <div className="pointer-events-none fixed bottom-44 right-4 top-40 z-20 hidden w-[360px] flex-col lg:flex">
         <section
           aria-label="Route timeline and automatic rest stops"
           className="pointer-events-auto flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border-[1.5px] border-crisp-border bg-ticket-surface"
@@ -934,14 +938,7 @@ function App() {
             />
           </div>
         </section>
-      </aside>
-
-      <StopDetailCard
-        stop={selectedStop}
-        departureMinutes={plan.departureMinutes}
-        onClose={() => setSelectedStopId(null)}
-        className="fixed right-4 top-40 z-30 hidden w-[360px] lg:flex"
-      />
+      </div>
 
       <DepartureDial
         plan={plan}
@@ -1055,6 +1052,7 @@ function App() {
         onSwap={handleSwapPlaces}
         onPlan={() => void handlePlanTrip()}
         searchEnabled={!demoMode}
+        showPlanButton={!demoMode}
       />
     </main>
   )

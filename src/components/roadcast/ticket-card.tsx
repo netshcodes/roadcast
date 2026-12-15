@@ -1,4 +1,4 @@
-import { Coffee, Route, UsersRound } from 'lucide-react'
+import { Route, UsersRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PlaceSuggestion } from '@/places'
 import {
@@ -8,6 +8,7 @@ import {
   type TollMode,
   type TripPlan,
 } from '@/trip'
+import { PacePicker } from './pace-picker'
 import { RouteEditor } from './route-editor'
 
 interface TicketCardProps {
@@ -29,13 +30,9 @@ interface TicketCardProps {
   readonly onSwap: () => void
   readonly onPlan: () => void
   readonly onTollModeChange: (mode: TollMode) => void
-  readonly onCyclePace: () => void
+  readonly onPaceChange: (hours: RestPaceHours) => void
   readonly onOpenCrew: () => void
   readonly className?: string
-}
-
-function paceLabel(hours: RestPaceHours): string {
-  return `Stop every ${hours} hrs`
 }
 
 export function TicketCard({
@@ -57,7 +54,7 @@ export function TicketCard({
   onSwap,
   onPlan,
   onTollModeChange,
-  onCyclePace,
+  onPaceChange,
   onOpenCrew,
   className,
 }: TicketCardProps) {
@@ -90,6 +87,7 @@ export function TicketCard({
         onSwap={onSwap}
         onPlan={onPlan}
         searchEnabled={!demoMode}
+        showPlanButton={!demoMode}
       />
 
       <div
@@ -187,14 +185,11 @@ export function TicketCard({
         <p className="text-balance font-label text-label-md tabular-nums text-ink-secondary">
           Depart {plan.departureLabel} · Arrive {plan.arrivalLabel}
         </p>
-        <button
-          type="button"
-          onClick={onCyclePace}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border-[1.5px] border-rest-marigold/30 bg-rest-marigold-container px-3 py-1.5 font-label text-label-md tabular-nums text-on-rest-marigold-container transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
-        >
-          <Coffee className="size-3.5" aria-hidden="true" />
-          {paceLabel(paceHours)}
-        </button>
+        <PacePicker
+          paceHours={paceHours}
+          onChange={onPaceChange}
+          triggerClassName="shrink-0"
+        />
       </div>
 
       <button

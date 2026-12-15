@@ -1,5 +1,6 @@
-import { Bookmark, Coffee, Route, UserRound, UsersRound, X } from 'lucide-react'
+import { Bookmark, Route, UserRound, UsersRound, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PacePicker } from './pace-picker'
 import {
   formatDuration,
   type RestPaceHours,
@@ -18,7 +19,7 @@ interface MobileHeaderProps {
   readonly tollComparisonEnabled: boolean
   readonly onEditRoute: () => void
   readonly onTollModeChange: (mode: TollMode) => void
-  readonly onCyclePace: () => void
+  readonly onPaceChange: (hours: RestPaceHours) => void
   readonly onSave: () => void
   readonly onOpenAccount: () => void
   readonly onOpenCrew: () => void
@@ -35,7 +36,7 @@ export function MobileHeader({
   tollComparisonEnabled,
   onEditRoute,
   onTollModeChange,
-  onCyclePace,
+  onPaceChange,
   onSave,
   onOpenAccount,
   onOpenCrew,
@@ -109,14 +110,12 @@ export function MobileHeader({
             Tolls · {formatDuration(comparison.tolls.durationMinutes)}
           </button>
 
-          <button
-            type="button"
-            onClick={onCyclePace}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md tabular-nums text-ink-primary transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
-          >
-            <Coffee className="size-4 text-rest-marigold" aria-hidden="true" />
-            Stops: {paceHours} hrs
-          </button>
+          <PacePicker
+            paceHours={paceHours}
+            onChange={onPaceChange}
+            label="Stops:"
+            triggerClassName="min-h-[44px] w-full justify-center rounded-sm border-crisp-border bg-atlas-canvas px-2.5 text-label-md text-ink-primary"
+          />
 
           <button
             type="button"

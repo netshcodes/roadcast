@@ -164,6 +164,7 @@ export interface RouteEditorProps {
   readonly onPlan: () => void
   readonly planLabel?: string
   readonly searchEnabled?: boolean
+  readonly showPlanButton?: boolean
   readonly className?: string
 }
 
@@ -178,6 +179,7 @@ export function RouteEditor({
   onPlan,
   planLabel = 'Plan trip',
   searchEnabled = true,
+  showPlanButton = true,
   className,
 }: RouteEditorProps) {
   return (
@@ -219,19 +221,21 @@ export function RouteEditor({
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={onPlan}
-        disabled={planning}
-        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-4 font-label text-label-lg text-white transition-opacity duration-120 hover:opacity-90 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
-      >
-        {planning ? (
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-        ) : (
-          <Route className="size-4" aria-hidden="true" />
-        )}
-        {planning ? 'Planning trip…' : planLabel}
-      </button>
+      {showPlanButton && (
+        <button
+          type="button"
+          onClick={onPlan}
+          disabled={planning}
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-highway-green bg-highway-green px-4 font-label text-label-lg text-white transition-opacity duration-120 hover:opacity-90 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green focus-visible:ring-offset-2"
+        >
+          {planning ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Route className="size-4" aria-hidden="true" />
+          )}
+          {planning ? 'Planning trip…' : planLabel}
+        </button>
+      )}
 
       {planError && (
         <p
