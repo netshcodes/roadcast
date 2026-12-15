@@ -15,7 +15,7 @@ export function TripDatePicker({ value, onChange, className }: TripDatePickerPro
   return (
     <label
       className={cn(
-        'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary focus-within:ring-2 focus-within:ring-highway-green',
+        'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md text-ink-primary focus-within:ring-2 focus-within:ring-highway-green',
         className,
       )}
     >
@@ -31,7 +31,7 @@ export function TripDatePicker({ value, onChange, className }: TripDatePickerPro
           if (next) onChange(next)
         }}
         aria-label="Trip date"
-        className="min-w-0 bg-transparent font-label text-label-md tabular-nums text-ink-primary focus-visible:outline-none"
+        className="roadcast-date-input min-w-0 bg-transparent font-label text-label-md tabular-nums text-ink-primary focus-visible:outline-none"
       />
     </label>
   )

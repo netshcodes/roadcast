@@ -53,11 +53,11 @@ export function DeparturePicker({ plan, onChange, className }: DeparturePickerPr
     <Popover>
       <PopoverTrigger
         className={cn(
-          'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-signal-coral/30 bg-signal-coral-container px-3 py-1.5 font-label text-label-md tabular-nums text-on-signal-coral-container transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+          'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md tabular-nums text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
           className,
         )}
       >
-        <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+        <Clock className="size-3.5 shrink-0 text-highway-green" aria-hidden="true" />
         <span className="truncate">Depart {plan.departureLabel}</span>
         <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
       </PopoverTrigger>

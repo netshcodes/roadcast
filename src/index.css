@@ -311,6 +311,26 @@
   outline-offset: 2px;
 }
 
+/* Native date fields match the surrounding control type and sit centered. */
+.roadcast-date-input {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.roadcast-date-input::-webkit-datetime-edit {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  text-align: center;
+}
+
+.roadcast-date-input::-webkit-date-and-time-value {
+  text-align: center;
+}
+
 /* Indeterminate progress bar on the planning overlay. */
 @keyframes roadcast-loading-slide {
   0% {

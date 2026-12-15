@@ -38,11 +38,11 @@ export function PacePicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className={cn(
-          'inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border-[1.5px] border-rest-marigold/30 bg-rest-marigold-container px-3 py-1.5 font-label text-label-md tabular-nums text-on-rest-marigold-container transition-opacity duration-120 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
+          'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-crisp-border bg-atlas-canvas px-2.5 font-label text-label-md tabular-nums text-ink-primary transition-colors duration-120 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green',
           triggerClassName,
         )}
       >
-        <Coffee className="size-3.5 shrink-0" aria-hidden="true" />
+        <Coffee className="size-3.5 shrink-0 text-highway-green" aria-hidden="true" />
         <span className="truncate">
           {label} {PACE_LABELS[paceHours]}
         </span>

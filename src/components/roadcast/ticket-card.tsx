@@ -198,15 +198,23 @@ export function TicketCard({
       <div className="mt-3 flex flex-col gap-2 border-t-[1.5px] border-dashed border-crisp-border pt-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-label text-label-sm text-ink-secondary">Trip date</span>
-          <TripDatePicker value={tripDate} onChange={onTripDateChange} />
+          <TripDatePicker value={tripDate} onChange={onTripDateChange} className="w-[195px]" />
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="font-label text-label-sm text-ink-secondary">Departure</span>
-          <DeparturePicker plan={plan} onChange={onDepartureChange} />
+          <DeparturePicker
+            plan={plan}
+            onChange={onDepartureChange}
+            className="w-[195px]"
+          />
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="font-label text-label-sm text-ink-secondary">Rest stops</span>
-          <PacePicker paceHours={paceHours} onChange={onPaceChange} />
+          <PacePicker
+            paceHours={paceHours}
+            onChange={onPaceChange}
+            triggerClassName="w-[195px]"
+          />
         </div>
       </div>
 
