@@ -4,7 +4,12 @@ import {
   REST_STOP_CANDIDATE_LIMIT,
   type RestStopCandidate,
 } from '@/trip'
-import { OVERPASS_ENDPOINT } from './constants'
+import {
+  OVERPASS_ENDPOINT,
+  OVERPASS_MAX_ATTEMPTS,
+  OVERPASS_RETRY_BASE_MS,
+  OVERPASS_RETRYABLE_STATUSES,
+} from './constants'
 import {
   buildOverpassQuery,
   dedupeCandidates,
@@ -17,6 +22,38 @@ import type { OverpassSearchArgs, OverpassSearchResult } from './types'
 export * from './types'
 export * from './constants'
 export * from './util'
+
+function isRetryableStatus(status: number): boolean {
+  return OVERPASS_RETRYABLE_STATUSES.some((retryable) => retryable === status)
+}
+
+function abortError(): Error {
+  const error = new Error('Aborted')
+  error.name = 'AbortError'
+  return error
+}
+
+/** Exponential backoff that still gives up the moment the caller aborts. */
+function waitForRetry(args: {
+  readonly attempt: number
+  readonly signal: AbortSignal
+}): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (args.signal.aborted) {
+      reject(abortError())
+      return
+    }
+    const timer = setTimeout(() => {
+      args.signal.removeEventListener('abort', handleAbort)
+      resolve()
+    }, OVERPASS_RETRY_BASE_MS * 2 ** args.attempt)
+    function handleAbort(): void {
+      clearTimeout(timer)
+      reject(abortError())
+    }
+    args.signal.addEventListener('abort', handleAbort, { once: true })
+  })
+}
 
 /** Query Overpass along the route, degrading to an empty fallback on failure. */
 export async function searchRestStops(
@@ -37,16 +74,29 @@ export async function searchRestStops(
     : controller.signal
 
   try {
-    const response = await fetch(OVERPASS_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Accept: 'application/json',
-      },
-      body: new URLSearchParams({ data: query }),
-      signal,
-    })
-    if (!response.ok) throw new Error(`Overpass answered ${response.status}`)
+    let response: Response | null = null
+    for (let attempt = 0; attempt < OVERPASS_MAX_ATTEMPTS; attempt += 1) {
+      response = await fetch(OVERPASS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body: new URLSearchParams({ data: query }),
+        signal,
+      })
+      if (response.ok) break
+      if (!isRetryableStatus(response.status)) {
+        throw new Error(`Overpass answered ${response.status}`)
+      }
+      if (attempt === OVERPASS_MAX_ATTEMPTS - 1) {
+        throw new Error('Overpass is busy')
+      }
+      // Drain the capacity page before backing off.
+      await response.text().catch(() => undefined)
+      await waitForRetry({ attempt, signal })
+    }
+    if (!response?.ok) throw new Error('Overpass did not answer')
     const payload: unknown = await response.json()
     if (!isOverpassResponse(payload)) {
       throw new Error('Overpass returned an unexpected payload')
@@ -76,7 +126,10 @@ export async function searchRestStops(
     return {
       candidates: [],
       source: 'fallback',
-      error: 'Could not load rest stops.',
+      error:
+        error instanceof Error && error.message === 'Overpass is busy'
+          ? 'Overpass is busy.'
+          : 'Could not load rest stops.',
     }
   } finally {
     clearTimeout(timeout)
