@@ -6,6 +6,7 @@ import {
   DEPARTURE_MINUTES_MIN,
   DEPARTURE_STEP_MINUTES,
   isWetCondition,
+  mileAtCoordinates,
   MIN_LEG_MINUTES,
   normalizeMinutes,
   servicesForAmenities,
@@ -75,6 +76,7 @@ export function stopSeedsFor(args: {
   readonly route: DrivingRoute
   readonly origin: PlaceSuggestion
   readonly destination: PlaceSuggestion
+  readonly via?: PlaceSuggestion | null
   readonly departureMinutes: number
   readonly paceHours: RestPaceHours
   readonly restStops?: readonly PlannedRestStop[]
@@ -105,15 +107,19 @@ export function stopSeedsFor(args: {
         input.name ??
         (input.kind === 'origin'
           ? args.origin.name
-          : input.kind === 'destination'
-            ? args.destination.name
-            : `Rest stop at mile ${Math.round(atMile)}`),
+          : input.kind === 'via'
+            ? (args.via?.name ?? 'Stop')
+            : input.kind === 'destination'
+              ? args.destination.name
+              : `Rest stop at mile ${Math.round(atMile)}`),
       state:
         input.kind === 'origin'
           ? args.origin.state
-          : input.kind === 'destination'
-            ? args.destination.state
-            : '',
+          : input.kind === 'via'
+            ? (args.via?.state ?? '')
+            : input.kind === 'destination'
+              ? args.destination.state
+              : '',
       kind: input.kind,
       coordinates,
       timeZone,
@@ -131,6 +137,19 @@ export function stopSeedsFor(args: {
 
   const seeds: StopSeed[] = [seedFor({ driveMinutes: 0, index: 0, kind: 'origin' })]
   let index = 1
+  if (args.via) {
+    const atMile = mileAtCoordinates({
+      path: args.route.path,
+      point: args.via.coordinates,
+      distanceMiles: args.route.distanceMiles,
+    })
+    const driveMinutes =
+      args.route.durationMinutes === 0
+        ? 0
+        : (atMile / Math.max(args.route.distanceMiles, 1)) * args.route.durationMinutes
+    seeds.push(seedFor({ driveMinutes, index, kind: 'via' }))
+    index += 1
+  }
   if (args.restStops && args.restStops.length > 0) {
     for (const planned of args.restStops) {
       const driveMinutes =
@@ -171,7 +190,7 @@ export function stopSeedsFor(args: {
   seeds.push(
     seedFor({ driveMinutes: args.route.durationMinutes, index, kind: 'destination' }),
   )
-  return seeds
+  return [...seeds].sort((a, b) => a.driveMinutesFromStart - b.driveMinutesFromStart)
 }
 
 /** One forecast point per hour of driving, plus the destination. */
@@ -330,6 +349,7 @@ export function buildLiveWeatherTrack(args: {
       route: args.liveRoute.route,
       origin: args.liveRoute.origin,
       destination: args.liveRoute.destination,
+      via: args.liveRoute.via,
       departureMinutes: start,
       paceHours: args.paceHours,
     })
@@ -388,6 +408,7 @@ export function buildLiveCallout(args: {
       route: args.liveRoute.route,
       origin: args.liveRoute.origin,
       destination: args.liveRoute.destination,
+      via: args.liveRoute.via,
       departureMinutes: departure,
       paceHours: args.paceHours,
     })
@@ -432,6 +453,7 @@ export function buildLivePlan(args: BuildLivePlanArgs): TripPlan {
     route: liveRoute.route,
     origin: liveRoute.origin,
     destination: liveRoute.destination,
+    via: liveRoute.via,
     departureMinutes: args.departureMinutes,
     paceHours: args.paceHours,
     restStops: args.restStops,

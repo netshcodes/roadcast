@@ -1,4 +1,4 @@
-import { CircleDot, Coffee, Flag } from 'lucide-react'
+import { CircleDot, Coffee, Flag, MapPin } from 'lucide-react'
 import { matchedStopAmenities, type StopAmenities } from '@/crew'
 import { cn } from '@/lib/utils'
 import {
@@ -13,6 +13,7 @@ import { WeatherIcon } from './weather-icon'
 
 const STOP_ICONS = {
   origin: CircleDot,
+  via: MapPin,
   rest: Coffee,
   destination: Flag,
 } satisfies Record<StopKind, typeof Flag>
@@ -80,7 +81,9 @@ export function Timeline({
                     ? 'bg-storm-crimson text-white'
                     : stop.kind === 'rest'
                       ? 'bg-rest-marigold text-white'
-                      : 'bg-highway-green text-white',
+                      : stop.kind === 'via'
+                        ? 'bg-signal-coral text-white'
+                        : 'bg-highway-green text-white',
                 )}
               >
                 <StopIcon className="size-3.5" aria-hidden="true" />

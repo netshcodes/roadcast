@@ -50,9 +50,11 @@ export function StopDetailCard({
           <p className="text-label-sm font-label text-ink-secondary">
             {stop.kind === 'origin'
               ? 'Origin'
-              : stop.kind === 'destination'
-                ? 'Destination'
-                : 'Rest stop'}
+              : stop.kind === 'via'
+                ? 'Planned stop'
+                : stop.kind === 'destination'
+                  ? 'Destination'
+                  : 'Rest stop'}
           </p>
           <h2 className="truncate font-headline text-title-lg text-ink-primary">
             {stop.name}

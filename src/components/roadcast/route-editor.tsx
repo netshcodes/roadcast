@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { ArrowUpDown, LoaderCircle, MapPin, Route, Search } from 'lucide-react'
+import { ArrowUpDown, LoaderCircle, MapPin, Route, Search, X } from 'lucide-react'
 import { searchPlaces, type PlaceSuggestion } from '@/places'
 import { cn } from '@/lib/utils'
 
 interface LocationFieldProps {
   readonly id: string
   readonly label: string
-  readonly value: PlaceSuggestion
-  readonly marker: 'origin' | 'destination'
+  readonly value: PlaceSuggestion | null
+  readonly marker: 'origin' | 'via' | 'destination'
+  readonly placeholder?: string
   readonly disabled?: boolean
   readonly onChange: (place: PlaceSuggestion) => void
 }
@@ -17,6 +18,7 @@ function LocationField({
   label,
   value,
   marker,
+  placeholder,
   disabled,
   onChange,
 }: LocationFieldProps) {
@@ -26,7 +28,7 @@ function LocationField({
   const [searching, setSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [highlight, setHighlight] = useState(0)
-  const displayValue = draft ?? value.shortLabel
+  const displayValue = draft ?? value?.shortLabel ?? ''
 
   async function handleSearch(): Promise<void> {
     const query = displayValue.trim()
@@ -55,6 +57,11 @@ function LocationField({
     <div className="relative flex items-center gap-2.5 px-1">
       {marker === 'origin' ? (
         <span className="size-2.5 shrink-0 rounded-full bg-highway-green" aria-hidden="true" />
+      ) : marker === 'via' ? (
+        <span
+          className="size-2.5 shrink-0 rounded-full border-[1.5px] border-rest-marigold bg-rest-marigold-container"
+          aria-hidden="true"
+        />
       ) : (
         <MapPin className="size-4 shrink-0 text-signal-coral" aria-hidden="true" />
       )}
@@ -73,6 +80,7 @@ function LocationField({
         }
         autoComplete="off"
         disabled={disabled}
+        placeholder={placeholder}
         value={displayValue}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -156,10 +164,12 @@ function LocationField({
 export interface RouteEditorProps {
   readonly origin: PlaceSuggestion
   readonly destination: PlaceSuggestion
+  readonly via?: PlaceSuggestion | null
   readonly planning: boolean
   readonly planError: string | null
   readonly onOriginChange: (place: PlaceSuggestion) => void
   readonly onDestinationChange: (place: PlaceSuggestion) => void
+  readonly onViaChange?: (place: PlaceSuggestion | null) => void
   readonly onSwap: () => void
   readonly onPlan: () => void
   readonly planLabel?: string
@@ -171,10 +181,12 @@ export interface RouteEditorProps {
 export function RouteEditor({
   origin,
   destination,
+  via,
   planning,
   planError,
   onOriginChange,
   onDestinationChange,
+  onViaChange,
   onSwap,
   onPlan,
   planLabel = 'Plan trip',
@@ -194,6 +206,34 @@ export function RouteEditor({
             disabled={!searchEnabled}
             onChange={onOriginChange}
           />
+          {onViaChange && searchEnabled && (
+            <>
+              <div className="ml-5 border-t-[1.5px] border-dashed border-crisp-border" />
+              <div className="flex items-center gap-1.5">
+                <div className="min-w-0 flex-1">
+                  <LocationField
+                    id="route-via"
+                    label="Stop city"
+                    value={via ?? null}
+                    marker="via"
+                    placeholder="Add a stop"
+                    disabled={!searchEnabled}
+                    onChange={onViaChange}
+                  />
+                </div>
+                {via && (
+                  <button
+                    type="button"
+                    onClick={() => onViaChange(null)}
+                    aria-label="Remove stop"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-ink-secondary transition-colors duration-120 hover:bg-atlas-canvas hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highway-green"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
           <div className="ml-5 border-t-[1.5px] border-dashed border-crisp-border" />
           <LocationField
             id="route-destination"

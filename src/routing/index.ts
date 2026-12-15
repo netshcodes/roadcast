@@ -37,10 +37,16 @@ function cachedDemoRoute(): DrivingRoute {
 export async function fetchDrivingRoute(args: {
   readonly origin: Coordinates
   readonly destination: Coordinates
+  /** One deliberate stop between origin and destination. */
+  readonly via?: Coordinates | null
   readonly signal?: AbortSignal
 }): Promise<DrivingRouteResult> {
-  const demo = isDemoPair(args)
-  const pair = `${args.origin.lon},${args.origin.lat};${args.destination.lon},${args.destination.lat}`
+  // A detour is never the demo pair: falling back would draw a different route.
+  const demo = !args.via && isDemoPair(args)
+  const ordered = args.via
+    ? [args.origin, args.via, args.destination]
+    : [args.origin, args.destination]
+  const pair = ordered.map((point) => `${point.lon},${point.lat}`).join(';')
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), OSRM_TIMEOUT_MS)
   const signal = args.signal

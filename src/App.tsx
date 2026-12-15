@@ -204,6 +204,7 @@ function readCoordinateParam(name: string): number | null {
 function readSharedPlaces(): {
   readonly origin: PlaceSuggestion
   readonly destination: PlaceSuggestion
+  readonly via: PlaceSuggestion | null
 } | null {
   const fromLat = readCoordinateParam('fromLat')
   const fromLon = readCoordinateParam('fromLon')
@@ -212,6 +213,15 @@ function readSharedPlaces(): {
   if (fromLat === null || fromLon === null || toLat === null || toLon === null) {
     return null
   }
+  const viaLat = readCoordinateParam('viaLat')
+  const viaLon = readCoordinateParam('viaLon')
+  const via =
+    viaLat !== null && viaLon !== null && Math.abs(viaLat) <= 90 && Math.abs(viaLon) <= 180
+      ? placeFromLabel({
+          label: SEARCH_PARAMS.get('via') ?? 'Stop',
+          coordinates: { lat: viaLat, lon: viaLon },
+        })
+      : null
   if (
     Math.abs(fromLat) > 90 ||
     Math.abs(toLat) > 90 ||
@@ -229,6 +239,7 @@ function readSharedPlaces(): {
       label: SEARCH_PARAMS.get('to') ?? 'Destination',
       coordinates: { lat: toLat, lon: toLon },
     }),
+    via,
   }
 }
 
@@ -344,6 +355,9 @@ function App() {
     initialDemoMode()
       ? DEMO_DESTINATION
       : (SHARED_PLACES?.destination ?? DEMO_DESTINATION),
+  )
+  const [via, setVia] = useState<PlaceSuggestion | null>(
+    () => SHARED_PLACES?.via ?? null,
   )
   const [liveRoute, setLiveRoute] = useState<LiveRoute | null>(null)
   const [planning, setPlanning] = useState(false)
@@ -541,13 +555,22 @@ function App() {
     setPlanError(null)
   }, [])
 
+  const handleViaChange = useCallback((place: PlaceSuggestion | null) => {
+    setVia(place)
+    setPlanError(null)
+  }, [])
+
   const handleSwapPlaces = useCallback(() => {
     setOrigin(destination)
     setDestination(origin)
     setPlanError(null)
   }, [destination, origin])
 
-  const planTripFor = useCallback(async (from: PlaceSuggestion, to: PlaceSuggestion) => {
+  const planTripFor = useCallback(async (
+    from: PlaceSuggestion,
+    to: PlaceSuggestion,
+    through: PlaceSuggestion | null,
+  ) => {
     const requestId = planRequestRef.current + 1
     planRequestRef.current = requestId
     setRouteDialogOpen(false)
@@ -556,6 +579,7 @@ function App() {
     const routed = await fetchDrivingRoute({
       origin: from.coordinates,
       destination: to.coordinates,
+      via: through?.coordinates ?? null,
     })
     if (planRequestRef.current !== requestId) return
     if (routed.route === null) {
@@ -586,6 +610,7 @@ function App() {
     setLiveRoute({
       origin: from,
       destination: to,
+      via: through,
       forecastDate: tripDate,
       route: routed.route,
       points,
@@ -620,8 +645,8 @@ function App() {
   )
 
   const handlePlanTrip = useCallback(() => {
-    void planTripFor(origin, destination)
-  }, [destination, origin, planTripFor])
+    void planTripFor(origin, destination, via)
+  }, [destination, origin, planTripFor, via])
 
   const autoPlanRef = useRef(
     SHARED_PLACES !== null && SHARED_SLUG === null && !initialDemoMode(),
@@ -629,7 +654,7 @@ function App() {
   useEffect(() => {
     if (!autoPlanRef.current) return
     autoPlanRef.current = false
-    void planTripFor(origin, destination)
+    void planTripFor(origin, destination, SHARED_PLACES?.via ?? null)
   }, [destination, origin, planTripFor])
 
   const handleOpenSharedInPlanner = useCallback(() => {
@@ -650,12 +675,13 @@ function App() {
     })
     setOrigin(from)
     setDestination(to)
+    setVia(null)
     setDepartureMinutes(sharedTrip.trip.departure_mins)
     setTollMode(sharedTrip.trip.avoid_tolls ? 'no-tolls' : 'tolls')
     setPaceHours(paceHoursFromInterval(sharedTrip.trip.stop_interval_hrs))
     window.history.replaceState(null, '', '/?demo=1')
     setView('planner')
-    void planTripFor(from, to)
+    void planTripFor(from, to, null)
   }, [planTripFor, sharedTrip])
 
   const handleCrewDelta = useCallback(
@@ -769,6 +795,11 @@ function App() {
       pace: String(paceHours),
       date: tripDate,
     })
+    if (via) {
+      params.set('via', labelForPlace(via))
+      params.set('viaLat', String(via.coordinates.lat))
+      params.set('viaLon', String(via.coordinates.lon))
+    }
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`
     try {
       await navigator.clipboard.writeText(url)
@@ -789,6 +820,7 @@ function App() {
     plan.departureMinutes,
     plan.tollMode,
     tripDate,
+    via,
   ])
 
   const handleSave = useCallback(async () => {
@@ -1111,7 +1143,7 @@ function App() {
               setOrigin(nextOrigin)
               setDestination(nextDestination)
               navigate(demoMode ? '/demo/map' : '/map', { demo: demoMode, view: 'planner' })
-              if (!demoMode) void planTripFor(nextOrigin, nextDestination)
+              if (!demoMode) void planTripFor(nextOrigin, nextDestination, null)
             }}
             onReplanTrip={handleReplanTrip}
             onSignOut={handleSignOut}
@@ -1212,6 +1244,8 @@ function App() {
           onToggleTollReminder={handleToggleTollReminder}
           onOriginChange={handleOriginChange}
           onDestinationChange={handleDestinationChange}
+          via={via}
+          onViaChange={handleViaChange}
           onSwap={handleSwapPlaces}
           onPlan={() => void handlePlanTrip()}
           onHome={handleGoHome}
@@ -1380,6 +1414,8 @@ function App() {
         planError={planError}
         onOriginChange={handleOriginChange}
         onDestinationChange={handleDestinationChange}
+        via={via}
+        onViaChange={handleViaChange}
         onSwap={handleSwapPlaces}
         onPlan={() => void handlePlanTrip()}
         searchEnabled={!demoMode}

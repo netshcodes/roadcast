@@ -41,7 +41,9 @@ function markerHtml(args: {
     ? 'bg-[#BE123C]'
     : args.stop.kind === 'rest'
       ? 'bg-[#D97706]'
-      : 'bg-[#0B6E4F]'
+      : args.stop.kind === 'via'
+        ? 'bg-[#E84A27]'
+        : 'bg-[#0B6E4F]'
   const ring = args.selected ? 'ring-2 ring-[#0B6E4F] ring-offset-2' : ''
   const place = args.stop.state ? `${args.stop.name}, ${args.stop.state}` : args.stop.name
   const label = `${place}, ${args.stop.localEtaLabel}, ${args.stop.weather.tempF} degrees, ${conditionLabel}`

@@ -23,6 +23,7 @@ interface TicketCardProps {
   readonly crewLabel: string
   readonly origin: PlaceSuggestion
   readonly destination: PlaceSuggestion
+  readonly via: PlaceSuggestion | null
   readonly planning: boolean
   readonly planError: string | null
   readonly customRoute: boolean
@@ -32,6 +33,7 @@ interface TicketCardProps {
   readonly onToggleTollReminder: () => void
   readonly onOriginChange: (place: PlaceSuggestion) => void
   readonly onDestinationChange: (place: PlaceSuggestion) => void
+  readonly onViaChange: (place: PlaceSuggestion | null) => void
   readonly onSwap: () => void
   readonly onPlan: () => void
   readonly onTollModeChange: (mode: TollMode) => void
@@ -53,6 +55,7 @@ export function TicketCard({
   crewLabel,
   origin,
   destination,
+  via,
   planning,
   planError,
   customRoute,
@@ -62,6 +65,7 @@ export function TicketCard({
   onToggleTollReminder,
   onOriginChange,
   onDestinationChange,
+  onViaChange,
   onSwap,
   onPlan,
   onTollModeChange,
@@ -99,6 +103,8 @@ export function TicketCard({
         planError={planError}
         onOriginChange={onOriginChange}
         onDestinationChange={onDestinationChange}
+        via={via}
+        onViaChange={onViaChange}
         onSwap={onSwap}
         onPlan={onPlan}
         searchEnabled={!demoMode}

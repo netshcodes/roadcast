@@ -57,6 +57,8 @@ export interface ForecastResult {
 export interface LiveRoute {
   readonly origin: PlaceSuggestion
   readonly destination: PlaceSuggestion
+  /** Optional deliberate stop between origin and destination. */
+  readonly via: PlaceSuggestion | null
   /** ISO date the forecasts were fetched for. */
   readonly forecastDate: string
   readonly route: DrivingRoute

@@ -120,7 +120,7 @@ export interface PlannedRestStop {
 }
 
 /** Where a stop sits in the itinerary. */
-export type StopKind = 'origin' | 'rest' | 'destination'
+export type StopKind = 'origin' | 'via' | 'rest' | 'destination'
 
 /** A fully resolved stop: ETA, local clock label, weather, and nearby services. */
 export interface TripStop {
